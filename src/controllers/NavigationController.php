@@ -250,8 +250,6 @@ class NavigationController extends Controller
 
     public function actionReset()
     {
-        $this->requirePostRequest();
-
         $request = Craft::$app->getRequest();
         $layoutId = $request->getRequiredParam('layoutId');
 
