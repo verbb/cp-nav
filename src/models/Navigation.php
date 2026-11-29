@@ -7,6 +7,7 @@ use Craft;
 use craft\base\Model;
 use craft\base\Plugin;
 use craft\helpers\FileHelper;
+use craft\helpers\Json;
 use craft\helpers\UrlHelper;
 
 use yii\base\InvalidConfigException;
@@ -16,8 +17,8 @@ class Navigation extends Model
     // Constants
     // =========================================================================
 
-    const TYPE_MANUAL = 'manual';
-    const TYPE_DIVIDER = 'divider';
+    public const TYPE_MANUAL = 'manual';
+    public const TYPE_DIVIDER = 'divider';
 
 
     // Public Properties
@@ -210,8 +211,8 @@ class Navigation extends Model
         }
 
         if ($this->isDivider()) {
-            // Ensure dividor items have unique IDs
-            $id = $this->handle . '-' . uniqid();
+            // Ensure dividor items have unique IDs. The ID is also used in a CSS selector, so keep it to safe characters.
+            $id = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$this->handle) . '-' . uniqid();
             $item['id'] = 'nav-' . $id;
 
             $this->_insertJsForDivider($id);
@@ -241,7 +242,7 @@ class Navigation extends Model
             return;
         }
 
-        $js = 'Craft.CpNav.NewWindows.push("' . $this->handle . '");';
+        $js = 'Craft.CpNav.NewWindows.push(' . Json::htmlEncode($this->handle) . ');';
         Craft::$app->getView()->registerJs($js);
     }
 
@@ -251,8 +252,8 @@ class Navigation extends Model
         if (Craft::$app->getRequest()->isAjax) {
             return;
         }
-        
-        $js = 'Craft.CpNav.EmptyUrls.push("' . $this->handle . '");';
+
+        $js = 'Craft.CpNav.EmptyUrls.push(' . Json::htmlEncode($this->handle) . ');';
         Craft::$app->getView()->registerJs($js);
     }
 
@@ -262,8 +263,8 @@ class Navigation extends Model
         if (Craft::$app->getRequest()->isAjax) {
             return;
         }
-        
-        $js = 'Craft.CpNav.Dividers.push("' . $id . '");';
+
+        $js = 'Craft.CpNav.Dividers.push(' . Json::htmlEncode($id) . ');';
         Craft::$app->getView()->registerJs($js);
 
         // Add some CSS to hide it initially

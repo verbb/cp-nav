@@ -17,6 +17,14 @@ class LayoutController extends Controller
     // Public Methods
     // =========================================================================
 
+    public function beforeAction($action)
+    {
+        // Layouts are managed from the plugin settings, so only admins can change them
+        $this->requireAdmin();
+
+        return parent::beforeAction($action);
+    }
+
     public function actionIndex()
     {
         $layouts = CpNav::$plugin->getLayouts()->getAllLayouts();
@@ -46,7 +54,7 @@ class LayoutController extends Controller
 
         if (Craft::$app->getEdition() == Craft::Solo) {
             $variables['soloAccount'] = User::find()->status(null)->one();
-        } else if (Craft::$app->getEdition() == Craft::Pro) {
+        } elseif (Craft::$app->getEdition() == Craft::Pro) {
             $variables['allGroups'] = Craft::$app->getUserGroups()->getAllGroups();
         }
 
@@ -141,7 +149,7 @@ class LayoutController extends Controller
 
         return $this->asJson(['success' => true]);
     }
-    
+
 
     // Private Methods
     // =========================================================================

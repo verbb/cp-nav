@@ -20,7 +20,10 @@ class NavigationController extends Controller
     // =========================================================================
 
     public function beforeAction($action)
-    {   
+    {
+        // Navigation items are managed from the plugin settings, so only admins can change them
+        $this->requireAdmin();
+
         // Are we trying to load the index page? Check we have defaults setup
         if ($action->actionMethod === 'actionIndex') {
             $request = Craft::$app->getRequest();
@@ -72,7 +75,7 @@ class NavigationController extends Controller
                 $navigation = CpNav::$plugin->getNavigations()->saveNavigation($navigation);
             }
         }
-        
+
         return $this->asJson(['success' => true, 'navHtml' => $this->_getNavHtml()]);
     }
 
@@ -129,7 +132,7 @@ class NavigationController extends Controller
                 'value' => $volume->id,
             ];
         }
-        
+
         $variables = [
             'nav' => $navigation,
             'sources' => $sourcesOptions,
@@ -247,6 +250,8 @@ class NavigationController extends Controller
 
     public function actionReset()
     {
+        $this->requirePostRequest();
+
         $request = Craft::$app->getRequest();
         $layoutId = $request->getRequiredParam('layoutId');
 
@@ -281,7 +286,7 @@ class NavigationController extends Controller
     {
         return Craft::$app->getView()->renderTemplate('cp-nav/_layouts/navs');
     }
-    
+
     private function _getErrorString($object)
     {
         return $object->getErrorSummary(true)[0] ?? '';

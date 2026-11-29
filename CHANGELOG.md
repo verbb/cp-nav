@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Managing layouts, navigation items and plugin settings now requires an admin account, and `allowAdminChanges` to be enabled.
+
+### Fixed
+- Fixed a high-severity access control vulnerability.
+
 ## 3.1.0 - 2023-03-21
 
 ### Changed

@@ -13,6 +13,8 @@ class DefaultController extends Controller
 
     public function actionSettings()
     {
+        $this->requireAdmin();
+
         $settings = CpNav::$plugin->getSettings();
 
         $layouts = CpNav::$plugin->getLayouts()->getAllLayouts();
