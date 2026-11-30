@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.1 - 2026-11-30
 
 ### Changed
 - Managing layouts, navigation items and plugin settings now requires an admin account, and `allowAdminChanges` to be enabled.
