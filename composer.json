@@ -39,7 +39,7 @@
     "extra": {
         "name": "Control Panel Nav",
         "handle": "cp-nav",
-        "changelogUrl": "https://raw.githubusercontent.com/verbb/cp-nav/craft-5/CHANGELOG.md",
+        "changelogUrl": "https://raw.githubusercontent.com/verbb/cp-nav/5.x/CHANGELOG.md",
         "class": "verbb\\cpnav\\CpNav"
     }
 }
