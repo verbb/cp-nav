@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.11 - 2026-11-30
+
+### Changed
+- Point the changelog URL at the 5.x branch.
+
 ## 5.0.10 - 2026-10-02
 
 ### Changed
