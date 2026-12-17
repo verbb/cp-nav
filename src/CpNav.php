@@ -12,9 +12,11 @@ use Craft;
 use craft\base\Plugin;
 use craft\events\RebuildConfigEvent;
 use craft\events\RegisterUrlRulesEvent;
+use craft\events\TemplateEvent;
 use craft\helpers\UrlHelper;
 use craft\services\ProjectConfig;
 use craft\web\UrlManager;
+use craft\web\View;
 
 use yii\base\Event;
 
@@ -48,11 +50,11 @@ class CpNav extends Plugin
         $this->_registerNavRender();
 
         if (Craft::$app->getRequest()->getIsCpRequest()) {
-            // No need to do anything if this is an action request (despite being a CP request)
+            $this->_registerSidebarAssets();
+
+            // No need to register routes for an action request (despite being a CP request)
             if (!Craft::$app->getRequest()->getIsActionRequest()) {
                 $this->_registerCpRoutes();
-
-                CpNavPluginHelper::registerSidebarAssets();
             }
         }
     }
@@ -97,6 +99,16 @@ class CpNav extends Plugin
                 'cp-nav/layouts' => 'cp-nav/layout/index',
                 'cp-nav/layouts/get-hud-html' => 'cp-nav/layouts/getHudHtml',
             ]);
+        });
+    }
+
+    private function _registerSidebarAssets(): void
+    {
+        // Register on page render so action requests that return a full page (like a failed save) also get them
+        Event::on(View::class, View::EVENT_BEFORE_RENDER_PAGE_TEMPLATE, function(TemplateEvent $event) {
+            if ($event->templateMode === View::TEMPLATE_MODE_CP) {
+                CpNavPluginHelper::registerSidebarAssets();
+            }
         });
     }
 

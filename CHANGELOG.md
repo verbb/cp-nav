@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed sidebar dividers showing as plain menu items when a control panel page is shown again after a failed save. ([#166](https://github.com/verbb/cp-nav/issues/166))
+
 ## 6.0.6 - 2026-11-29
 
 ### Changed
