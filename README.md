@@ -1,3 +1,6 @@
+> [!NOTE]
+> Control Panel Nav won't be available for Craft 6, which has [control panel navigation settings](https://github.com/craftcms/cms/pull/20247) built in, but it will continue to be supported on Craft 5.
+
 <p align="center"><img src="https://assets.verbb.io/plugins/cp-nav/cp-nav-icon.svg" width="100" height="100" alt="Control Panel Nav icon"></p>
 <h1 align="center">Control Panel Nav for Craft CMS</h1>
 
