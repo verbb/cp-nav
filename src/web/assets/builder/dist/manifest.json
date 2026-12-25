@@ -1,6 +1,6 @@
 {
   "../../../../node_modules/@verbb/plugin-kit-core/dist/utils/markdown.js": {
-    "file": "assets/markdown-CeXXV6S7.js",
+    "file": "assets/markdown-BHVOWZ1V.js",
     "name": "markdown",
     "src": "../../../../node_modules/@verbb/plugin-kit-core/dist/utils/markdown.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "src/main.tsx": {
-    "file": "assets/builder-B-Vrtw0c.js",
+    "file": "assets/builder-B0t04dlE.js",
     "name": "builder",
     "src": "src/main.tsx",
     "isEntry": true,
