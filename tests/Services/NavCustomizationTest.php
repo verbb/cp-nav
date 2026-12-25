@@ -106,6 +106,32 @@ describe('CustomizationUpgrader', function() {
         expect($overlay[NodeKey::craft('content/entries')]->label)->toBeNull();
     });
 
+    it('only migrates Craft item icons that differ from the saved default', function(string $url, string $icon, ?string $expected) {
+        $navigation = layoutNavItemFixture([
+            'id' => 1,
+            'type' => LayoutNavItem::TYPE_CRAFT,
+            'prevUrl' => $url,
+            'url' => $url,
+            'handle' => $url,
+            'prevLabel' => 'Item',
+            'currLabel' => 'Item',
+            'sortOrder' => 1,
+            'level' => 1,
+            'icon' => $icon,
+        ]);
+
+        $overlay = (new CustomizationUpgrader())->upgradeNavigations([$navigation]);
+
+        expect(array_values($overlay)[0]->icon)->toBe($expected);
+    })->with([
+        'v5 default' => ['entries', 'newspaper', null],
+        'v4 default' => ['entries', 'section', null],
+        'v3 default' => ['assets', 'assets', null],
+        'chosen' => ['users', 'house', 'house'],
+        'default of another item' => ['users', 'newspaper', 'newspaper'],
+        'first letter' => ['settings', 'title', 'title'],
+    ]);
+
     it('does not migrate path-bearing provider icons into project config', function() {
         $absolutePath = layoutNavItemFixture([
             'id' => 1,

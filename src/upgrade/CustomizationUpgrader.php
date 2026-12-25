@@ -36,6 +36,7 @@ final class CustomizationUpgrader
             if ($navigation->prevLevel === null && $navigation->prevParentId === null) {
                 $originalParent = $byId[$navigation->parentId] ?? null;
             }
+
             $keys[$index] = V5KeyMap::resolveKey($navigation, $originalParent);
 
             if ($navigation->id) {
@@ -135,7 +136,7 @@ final class CustomizationUpgrader
         $type = $isCustomizationOnly ? $navigation->type : null;
         $icon = $isCustomizationOnly
             ? ($navigation->icon ?: null)
-            : $this->_migratedCanonicalIcon($navigation->icon);
+            : $this->_migratedCanonicalIcon($navigation);
 
         // Explicit root vs nested — never leave null (inherit) for migrated placement.
         $storedParent = $parentKey === null
@@ -161,13 +162,36 @@ final class CustomizationUpgrader
      *
      * V5's icon picker only produced bare Craft icon names. Values containing a path separator
      * came from Craft/plugin nav providers and were refreshed from the original nav item at render time.
+     * It also saved Craft's default icon name on every Craft item, whether or not anyone edited it.
      */
-    private function _migratedCanonicalIcon(?string $icon): ?string
+    private function _migratedCanonicalIcon(LayoutNavItem $navigation): ?string
     {
-        if (!$icon || (!str_contains($icon, '/') && !str_contains($icon, '\\'))) {
-            return $icon ?: null;
+        $icon = $navigation->icon;
+
+        if (!$icon || str_contains($icon, '/') || str_contains($icon, '\\')) {
+            return null;
         }
 
-        return null;
+        $defaultUrl = trim((string)($navigation->prevUrl ?? $navigation->url), '/');
+
+        return in_array($icon, self::DEFAULT_CRAFT_ICONS[$defaultUrl] ?? [], true) ? null : $icon;
     }
+
+
+    // Constants
+    // =========================================================================
+
+    // The icons v3, v4 and v5 saved by default for each Craft item.
+    private const DEFAULT_CRAFT_ICONS = [
+        'dashboard' => ['gauge'],
+        'entries' => ['newspaper', 'section'],
+        'globals' => ['globe'],
+        'categories' => ['sitemap', 'tree'],
+        'assets' => ['image', 'asset', 'assets'],
+        'users' => ['user-group', 'users'],
+        'graphql' => ['graphql'],
+        'utilities' => ['wrench', 'tool'],
+        'settings' => ['gear', 'settings'],
+        'plugin-store' => ['plug', 'plugin'],
+    ];
 }
