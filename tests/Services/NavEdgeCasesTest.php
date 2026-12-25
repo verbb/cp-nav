@@ -122,6 +122,31 @@ describe('NavRenderer site tokens', function() {
         ['admin/entries', 'admin/entries'],
     ]);
 
+    it('ignores spaces around URLs saved before v6', function(string $url, string $expected) {
+        putenv('CP_NAV_SPACED=https://example.test');
+        $resolved = [
+            new ResolvedNavNode(
+                key: NodeKey::manual('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),
+                label: 'Handbook',
+                url: $url,
+                sort: 1,
+                enabled: true,
+                parentKey: null,
+                source: 'manual',
+            ),
+        ];
+
+        try {
+            expect((new NavRenderer())->toCraftNavItems([], $resolved)[0]['url'])->toBe($expected);
+        } finally {
+            putenv('CP_NAV_SPACED');
+        }
+    })->with([
+        'relative' => [' settings/plugins ', 'settings/plugins'],
+        'absolute' => [' https://example.test/start ', 'https://example.test/start'],
+        'variable' => ['$CP_NAV_SPACED ', 'https://example.test'],
+    ]);
+
     it('passes absolute URLs through toCraftNavItems', function() {
         $resolved = [
             new ResolvedNavNode(

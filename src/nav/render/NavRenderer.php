@@ -109,6 +109,8 @@ final class NavRenderer extends Component
      */
     public function resolveUrl(string $url): string
     {
+        // Links upgraded from v5 can have spaces around their URL, which v5 ignored.
+        $url = trim($url);
         $parsed = App::parseEnv($url);
 
         if (is_string($parsed)) {
