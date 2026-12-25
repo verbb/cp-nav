@@ -23,6 +23,7 @@
 - Fixed manual links to `/` and to paths that include the control panel path opening the wrong page.
 - Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
+- Fixed sidebar dividers taking keyboard focus.
 
 ## 6.0.7 - 2026-12-19
 

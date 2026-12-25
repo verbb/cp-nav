@@ -274,9 +274,9 @@ final class NavRenderer extends Component
             'label' => Craft::t('app', $resolved->label),
             // Sentinel path — never matches a real CP route; href is stripped via linkAttributes.
             'url' => '__cpnav-divider',
+            // No `tabindex`: Craft makes any sidebar link that has one a keyboard stop.
             'linkAttributes' => [
                 'href' => false,
-                'tabindex' => -1,
                 'role' => 'presentation',
             ],
         ];
