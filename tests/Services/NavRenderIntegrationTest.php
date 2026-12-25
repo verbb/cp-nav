@@ -36,6 +36,42 @@ it('renders exact customization order visibility children and live badges from a
     expect(CpNav::$plugin->getNavSources()->getTree())->toBe($sources);
 });
 
+it('keeps every provider item when several share a page', function() {
+    $layout = $this->fixtureLayout();
+    Craft::$app->getRequest()->setQueryParams(['layoutId' => $layout->id]);
+    $items = fn(): array => [
+        ['label' => 'Dashboard', 'url' => 'dashboard'],
+        ['label' => 'CP Nav', 'url' => 'cp-nav', 'subnav' => ['layouts' => ['label' => 'Layouts', 'url' => 'cp-nav/layouts']]],
+        ['label' => 'Paid', 'url' => 'cp-nav?status=paid', 'badgeCount' => 3],
+        ['label' => 'Unpaid', 'url' => 'cp-nav?status=unpaid'],
+        ['label' => 'Reports', 'url' => 'reports', 'subnav' => ['sales' => ['label' => 'Sales', 'url' => 'reports/sales']]],
+        ['label' => 'Sales shortcut', 'url' => 'reports/sales'],
+        ['label' => 'Help', 'url' => 'https://example.test/help'],
+        ['label' => 'Support', 'url' => 'https://example.test/help'],
+        ['label' => 'Contact', 'url' => 'https://example.test/help'],
+    ];
+    $this->fixtureProvider(fn($event) => $event->navItems = $items());
+    $render = function() use ($items): array {
+        $event = new RegisterCpNavItemsEvent(['navItems' => $items()]);
+        CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
+
+        return $event->navItems;
+    };
+    $rendered = $render();
+    expect(array_column($rendered, 'label'))->toBe(array_column($items(), 'label'));
+    expect(array_column($rendered, 'url'))->toBe(array_column($items(), 'url'));
+    expect(array_column($rendered[1]['subnav'], 'label'))->toBe(['Layouts']);
+    expect(array_column($rendered[4]['subnav'], 'label'))->toBe(['Sales']);
+    expect($rendered[2]['badgeCount'])->toBe(3);
+
+    // Existing keys don't change, and each item can be customized by itself.
+    $keys = array_map(fn($node) => $node->key, CpNav::$plugin->getNavSources()->getTree());
+    expect(array_slice($keys, 0, 2))->toBe(['craft:dashboard', 'plugin:cp-nav']);
+    expect($keys)->toBe(array_unique($keys));
+    CpNav::$plugin->getNavCustomization()->saveNode($layout->uid, new CustomizationNode($keys[3], true, 40, null, 'Overdue'));
+    expect(array_column($render(), 'label'))->toContain('CP Nav', 'Paid', 'Overdue')->not->toContain('Unpaid');
+});
+
 it('gives links that share a URL their own IDs', function() {
     $nodes = [
         new ResolvedNavNode('manual:one', 'One', '#', 10, null, 'manual', true),
@@ -55,4 +91,63 @@ it('renders manual items without a URL as headings', function() {
     expect($item['linkAttributes']['href'])->toBeFalse();
     expect($item['url'])->not->toBe('dashboard');
     expect(array_column($item['subnav'], 'url'))->toBe(['entries']);
+});
+
+it('applies saved settings to the same item for every user when items share a page', function(array $catalog, array $live, array $saved, array $expected) {
+    $layout = $this->fixtureLayout();
+    Craft::$app->getRequest()->setQueryParams(['layoutId' => $layout->id]);
+    $this->fixtureProvider(fn($event) => $event->navItems = $catalog);
+    CpNav::$plugin->getNavCustomization()->saveNode($layout->uid, new CustomizationNode(...$saved));
+    $labels = function(array $navItems): array {
+        $event = new RegisterCpNavItemsEvent(['navItems' => $navItems]);
+        CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
+
+        return array_column($event->navItems, 'label');
+    };
+    expect($labels($catalog))->toBe($expected[0]);
+    expect($labels($live))->toBe($expected[1]);
+})->with(function() {
+    $dashboard = ['label' => 'Dashboard', 'url' => 'dashboard'];
+    $users = ['label' => 'Users', 'url' => 'users'];
+    $team = ['label' => 'Our Team', 'url' => 'users'];
+    $reports = ['label' => 'Reports', 'url' => 'reports', 'subnav' => ['sales' => ['label' => 'Sales', 'url' => 'reports/sales']]];
+    $shortcut = ['label' => 'Sales shortcut', 'url' => 'reports/sales'];
+    $overview = ['label' => 'Overview', 'url' => 'reports?view=overview'];
+
+    yield 'a hidden page the user cannot open' => [
+        [$dashboard, $users, $team], [$dashboard, $team],
+        ['craft:users', false, 20], [['Dashboard', 'Our Team'], ['Dashboard', 'Our Team']],
+    ];
+    yield 'a renamed page the user cannot open' => [
+        [$dashboard, $users, $team], [$dashboard, $team],
+        ['craft:users', true, 20, null, 'People'], [['Dashboard', 'People', 'Our Team'], ['Dashboard', 'Our Team']],
+    ];
+    yield 'a shortcut into a submenu the user cannot open' => [
+        [$dashboard, $reports, $shortcut], [$dashboard, $shortcut],
+        ['craft:reports/sales', false, 10], [['Dashboard', 'Reports', 'Sales shortcut'], ['Dashboard', 'Sales shortcut']],
+    ];
+    yield 'a filtered link that comes before the page' => [
+        [$overview, $dashboard, $reports], [$overview, $dashboard],
+        ['craft:reports', true, 30, null, 'Figures'], [['Overview', 'Dashboard', 'Figures'], ['Overview', 'Dashboard']],
+    ];
+    $sales = ['label' => 'Sales', 'url' => 'reports/sales'];
+    $myOrders = fn(int $id): array => ['label' => 'My orders', 'url' => "cp-nav?user={$id}"];
+    $myCarts = fn(int $id): array => ['label' => 'My carts', 'url' => "cp-nav?user={$id}&status=cart"];
+
+    yield 'a shortcut with the same label as the submenu item' => [
+        [$dashboard, $reports, $sales], [$dashboard, $sales],
+        ['craft:reports/sales', false, 10], [['Dashboard', 'Reports', 'Sales'], ['Dashboard', 'Sales']],
+    ];
+    yield 'an item without a URL that comes before Dashboard' => [
+        [['label' => 'Tools', 'url' => ''], $dashboard, $users], [['label' => 'Tools', 'url' => ''], $dashboard],
+        ['craft:dashboard', true, 20, null, 'Home'], [['Tools', 'Home', 'Users'], ['Tools', 'Home']],
+    ];
+    yield 'two links that differ for each user' => [
+        [$dashboard, $myOrders(1), $myCarts(1)], [$dashboard, $myCarts(5)],
+        ['plugin:cp-nav', true, 20, null, 'Orders'], [['Dashboard', 'Orders', 'My carts'], ['Dashboard', 'My carts']],
+    ];
+    yield 'a link that differs for each user' => [
+        [$dashboard, ['label' => 'Mine', 'url' => 'cp-nav?user=1']], [$dashboard, ['label' => 'Mine', 'url' => 'cp-nav?user=5']],
+        ['plugin:cp-nav', true, 20, null, 'My items'], [['Dashboard', 'My items'], ['Dashboard', 'My items']],
+    ];
 });

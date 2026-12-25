@@ -23,7 +23,9 @@ Keys have a namespace followed by a colon and the item's identifying path or UUI
 
 Craft and plugin keys are derived from the available menu items. Manual links and dividers receive a UUID when created. Namespaces distinguish items with otherwise similar identifiers; keep the whole key when comparing items.
 
-Plugin roots retain their full relative route, excluding query parameters and fragments. For example, `formie/forms` and `formie/settings` have different keys. Submenu handles preserve case: `contentBlocks` and `content-blocks` are distinct. Reserved characters in plugin routes and submenu handles are URL-encoded, while route slashes remain readable.
+Plugin roots retain their full relative route, excluding query parameters and fragments. For example, `formie/forms` and `formie/settings` have different keys. Submenu handles preserve case: `contentBlocks` and `content-blocks` are distinct. When two Craft or plugin items would have the same key, such as links to the same page with different query strings, one keeps the key and the others get a suffix from their URL. For example, `plugin:commerce/orders~cf1dc49b`. A submenu item keeps the key first, then a link to the page without a query string.
+
+Reserved characters in plugin routes and submenu handles are URL-encoded, while route slashes remain readable.
 
 ## Project Config Encoding
 

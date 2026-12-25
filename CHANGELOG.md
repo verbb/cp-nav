@@ -12,6 +12,7 @@
 - Fixed the `cp-nav/audit-customizations` command causing menu items to go missing from the builder.
 - Fixed layouts failing to save when a plugin or module adds a menu item with a long URL.
 - Fixed control panel pages failing when a plugin or module reads a cookie or the CSRF token while adding menu items.
+- Fixed menu items added by plugins and modules replacing each other when they link to the same page. Check the names and visibility of these items after updating.
 - Fixed the wrong submenu opening when two links use the same URL.
 - Fixed `{site}` and `{siteHandle}` always using the primary site instead of the site selected in the control panel.
 - Fixed menu items without a URL linking to the Dashboard after upgrading from v4 or v5.

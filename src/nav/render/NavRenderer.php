@@ -67,15 +67,14 @@ final class NavRenderer extends Component
         }
 
         // Badge counts are request-dynamic — harvest from Craft's own nav before we replace it.
-        $badgeCounts = $this->_badgeCountsFromCraftNav($event->navItems);
+        $sources = CpNav::$plugin->getNavSources()->getTree();
+        $navItems = CpNav::$plugin->getNavSourceBuilder()->keyNavItems($event->navItems, $sources);
+        $badgeCounts = $this->_badgeCountsFromCraftNav($navItems);
 
-        $registryTree = CpNav::$plugin->getNavSourceBuilder()->withLiveMetadata(
-            CpNav::$plugin->getNavSources()->getTree(),
-            $event->navItems,
-        );
+        $registryTree = CpNav::$plugin->getNavSourceBuilder()->withLiveMetadata($sources, $navItems);
         $customizations = CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid);
         $resolved = CpNav::$plugin->getNavResolver()->resolve($registryTree, $customizations, $layout->uid);
-        $resolved = CpNav::$plugin->getNavPermissions()->filter($resolved, $registryTree, $event->navItems);
+        $resolved = CpNav::$plugin->getNavPermissions()->filter($resolved, $registryTree, $navItems);
 
         $event->navItems = $this->toCraftNavItems($registryTree, $resolved, $badgeCounts);
     }
@@ -277,7 +276,7 @@ final class NavRenderer extends Component
     }
 
     /** Index Craft badge counts by canonical node key. */
-    private function _badgeCountsFromCraftNav(array $navItems, ?string $parentKey = null): array
+    private function _badgeCountsFromCraftNav(array $navItems): array
     {
         $counts = [];
 
@@ -286,7 +285,7 @@ final class NavRenderer extends Component
                 continue;
             }
 
-            $key = NodeKey::fromNavItem($item, $parentKey, (string)$handle);
+            $key = $item[NavSourceBuilder::ITEM_KEY];
             $badge = $item['badgeCount'] ?? null;
 
             if (is_numeric($badge) && (int)$badge > 0) {
@@ -294,7 +293,7 @@ final class NavRenderer extends Component
             }
 
             if (!empty($item['subnav']) && is_array($item['subnav'])) {
-                $counts += $this->_badgeCountsFromCraftNav($item['subnav'], $key);
+                $counts += $this->_badgeCountsFromCraftNav($item['subnav']);
             }
         }
 

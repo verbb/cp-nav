@@ -19,10 +19,10 @@ final class NavPermissions extends Component
         // The registry is an admin catalog, never evidence of another user's access.
         // During sidebar rendering, reuse the live event so providers run only once for this user.
         if ($navItems !== null) {
-            $keys = $this->_keysFromNavItems($navItems);
+            $keys = $this->_keysFromNavItems((new NavSourceBuilder())->keyNavItems($navItems, $registryTree));
         } else {
             $identity = Craft::$app->getUser()->getIdentity();
-            $keys = $identity ? (new NavSourceBuilder())->buildKeys($identity) : [];
+            $keys = $identity ? (new NavSourceBuilder())->buildKeys($identity, $registryTree) : [];
         }
 
         $visible = array_fill_keys($keys, true);
@@ -85,20 +85,19 @@ final class NavPermissions extends Component
         return $others;
     }
 
-    private function _keysFromNavItems(array $navItems, ?string $parentKey = null): array
+    private function _keysFromNavItems(array $navItems): array
     {
         $keys = [];
 
-        foreach ($navItems as $handle => $item) {
+        foreach ($navItems as $item) {
             if (!is_array($item)) {
                 continue;
             }
 
-            $key = NodeKey::fromNavItem($item, $parentKey, (string)$handle);
-            $keys[] = $key;
+            $keys[] = $item[NavSourceBuilder::ITEM_KEY];
 
             if (isset($item['subnav']) && is_array($item['subnav'])) {
-                array_push($keys, ...$this->_keysFromNavItems($item['subnav'], $key));
+                array_push($keys, ...$this->_keysFromNavItems($item['subnav']));
             }
         }
 

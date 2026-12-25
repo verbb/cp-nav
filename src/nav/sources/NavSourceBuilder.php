@@ -26,6 +26,13 @@ final class NavSourceBuilder
     }
 
 
+    // Constants
+    // =========================================================================
+
+    /** Holds each item's unique key while a menu is processed. Never passed on to Craft. */
+    public const ITEM_KEY = 'cpNavKey';
+
+
     // Properties
     // =========================================================================
 
@@ -35,7 +42,7 @@ final class NavSourceBuilder
     // Public Methods
     // =========================================================================
 
-    public function build(?User $identity = null): array
+    public function build(?User $identity = null, array $registryTree = []): array
     {
         $previousIdentity = Craft::$app->getUser()->getIdentity();
         $previousRequest = Craft::$app->getRequest();
@@ -56,7 +63,7 @@ final class NavSourceBuilder
 
             $navItems = $this->_captureNavItems();
 
-            return $this->_transformTopLevel($navItems);
+            return $this->_transformTopLevel($this->keyNavItems($navItems, $registryTree));
         } finally {
             self::$_capturing = false;
             Craft::$app->getUser()->setIdentity($previousIdentity);
@@ -66,17 +73,128 @@ final class NavSourceBuilder
         }
     }
 
-    public function buildKeys(?User $identity = null): array
+    public function buildKeys(?User $identity = null, array $registryTree = []): array
     {
         $keys = [];
 
-        foreach ($this->build($identity) as $node) {
+        foreach ($this->build($identity, $registryTree) as $node) {
             foreach ($node->flatten() as $flat) {
                 $keys[] = $flat->key;
             }
         }
 
         return $keys;
+    }
+
+    /**
+     * Set a unique key on each provider item. When items share a key, such as links to the same page with
+     * different query strings, a submenu item keeps it, then a link to the plain page, then the first of the
+     * others. The rest get a suffix from their URL. Items in the catalog always keep their key from there, so
+     * a saved customization applies to the same item for every user.
+     */
+    public function keyNavItems(array $navItems, array $registryTree = []): array
+    {
+        $catalog = [];
+        $catalogChildren = [];
+
+        foreach ($registryTree as $node) {
+            $parentKey = NodeKey::fromNavItem(['relativeUrl' => $node->defaultUrl]);
+
+            foreach ($node->flatten() as $flat) {
+                $key = $parentKey;
+                // Submenu items only match others beneath the same parent.
+                $scope = $flat === $node ? '' : $node->key;
+
+                if ($flat !== $node) {
+                    $key = NodeKey::fromNavItem(['relativeUrl' => $flat->defaultUrl], $parentKey, $flat->subHandle);
+                    $catalogChildren[$flat->key] = true;
+                    $catalog["{$scope}\n{$key}\nchild"][] = $flat->key;
+                }
+
+                $catalog["{$scope}\n{$key}\n{$flat->defaultUrl}\n{$flat->defaultLabel}"][] = $flat->key;
+                $catalog["{$scope}\n{$key}\nurl\n{$flat->defaultUrl}"][] = $flat->key;
+                $catalog["{$scope}\n{$key}\nname\n{$flat->defaultLabel}"][] = $flat->key;
+            }
+        }
+
+        $items = [];
+
+        foreach ($navItems as $i => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            // Already keyed for this request.
+            if (isset($item[self::ITEM_KEY])) {
+                return $navItems;
+            }
+
+            $url = $this->_normalizeRelativeUrl((string)($item['url'] ?? ''));
+            $parentKey = NodeKey::fromNavItem(['relativeUrl' => $url]);
+            $rank = preg_match('/^$|^\/|[?#]/', (string)($item['url'] ?? '')) ? 2 : 1;
+            $items[] = [&$navItems[$i], $parentKey, $url, $rank, null];
+
+            foreach (is_array($item['subnav'] ?? null) ? $item['subnav'] : [] as $handle => $subItem) {
+                if (is_array($subItem)) {
+                    $subUrl = $this->_normalizeRelativeUrl((string)($subItem['url'] ?? ''), trim("{$url}/{$handle}", '/'));
+                    $key = NodeKey::fromNavItem(['relativeUrl' => $subUrl], $parentKey, (string)$handle);
+                    $items[] = [&$navItems[$i]['subnav'][$handle], $key, $subUrl, 0, $i];
+                }
+            }
+        }
+
+        $claimed = [];
+
+        // Match the most specific details first. Labels and URLs can differ for each user.
+        foreach (['root label', 'root url', 'root name', 'sub label', 'sub url', 'sub name', 'sub child'] as $match) {
+            [$level, $match] = explode(' ', $match);
+
+            foreach ($items as [&$item, $key, $url, $rank, $parent]) {
+                if (isset($item[self::ITEM_KEY]) || ($level === 'root') !== ($parent === null)) {
+                    continue;
+                }
+
+                $scope = $parent === null ? '' : ($navItems[$parent][self::ITEM_KEY] ?? $key);
+                $id = "{$scope}\n{$key}\n" . match ($match) {
+                    'label' => "{$url}\n" . ($item['label'] ?? ''),
+                    'url' => "url\n{$url}",
+                    'name' => "name\n" . ($item['label'] ?? ''),
+                    'child' => 'child',
+                };
+
+                foreach ($catalog[$id] ?? [] as $catalogKey) {
+                    if (!isset($claimed[$catalogKey])) {
+                        $claimed[$catalogKey] = true;
+                        $item[self::ITEM_KEY] = $catalogKey;
+
+                        break;
+                    }
+                }
+            }
+
+            unset($item);
+        }
+
+        usort($items, fn(array $a, array $b): int => $a[3] <=> $b[3]);
+
+        foreach ($items as [&$item, $key, $url, $rank]) {
+            if (isset($item[self::ITEM_KEY])) {
+                continue;
+            }
+
+            $unique = $key;
+
+            for ($i = 1; isset($claimed[$unique]) || ($rank !== 0 && isset($catalogChildren[$unique])); $i++) {
+                $unique = $key . '~' . substr(hash('sha256', $url), 0, 8) . ($i > 1 ? "-{$i}" : '');
+            }
+
+            $claimed[$unique] = true;
+            $item[self::ITEM_KEY] = $unique;
+        }
+
+        unset($item);
+
+        return $navItems;
     }
 
     /** Merge current-request defaults and additional items without changing the shared catalog. */
@@ -90,7 +208,7 @@ final class NavSourceBuilder
             }
         }
 
-        $liveTree = $this->_transformTopLevel($navItems);
+        $liveTree = $this->_transformTopLevel($this->keyNavItems($navItems, $registryTree));
         $liveIndex = [];
 
         foreach ($liveTree as $node) {
@@ -214,8 +332,14 @@ final class NavSourceBuilder
 
             $order++;
             $relativeUrl = $this->_normalizeRelativeUrl((string)($item['url'] ?? ''));
-            $key = NodeKey::fromNavItem(['relativeUrl' => $relativeUrl]);
+            $key = $item[self::ITEM_KEY];
             $children = $this->_transformSubnav($item, $key, $relativeUrl);
+            $htmlId = isset($item['id']) ? (string)$item['id'] : null;
+
+            // Craft builds missing IDs from the URL, and uses them to open submenus.
+            if ($htmlId === null && $key !== NodeKey::fromNavItem(['relativeUrl' => $relativeUrl])) {
+                $htmlId = 'nav-' . preg_replace('/[^\w\-]+/', '-', $key);
+            }
 
             $nodes[] = new NavNode(
                 key: $key,
@@ -227,7 +351,7 @@ final class NavSourceBuilder
                 parentKey: null,
                 children: $children,
                 defaultExternal: (bool)($item['external'] ?? false),
-                htmlId: isset($item['id']) ? (string)$item['id'] : null,
+                htmlId: $htmlId,
                 linkAttributes: is_array($item['linkAttributes'] ?? null) ? $item['linkAttributes'] : [],
                 ariaLabel: isset($item['ariaLabel']) ? (string)$item['ariaLabel'] : null,
             );
@@ -257,7 +381,7 @@ final class NavSourceBuilder
                 (string)($subItem['url'] ?? ''),
                 $parentRelativeUrl . '/' . $handle,
             );
-            $key = NodeKey::fromNavItem(['relativeUrl' => $relativeUrl], $parentKey, (string)$handle);
+            $key = $subItem[self::ITEM_KEY];
 
             $children[] = new NavNode(
                 key: $key,
