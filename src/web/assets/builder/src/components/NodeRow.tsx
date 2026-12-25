@@ -6,6 +6,7 @@ import type { BuilderNode } from '../types';
 import { useBuilderStore } from '../store';
 import { t } from '../api';
 import { getNodeRowPaddingLeft, nodeTreeGridClass, nodeTreeSecondaryColumnClass } from '../utils/nodeRowLayout';
+import { hiddenSwitchLabelClass } from '../utils/hiddenSwitchLabel';
 import { shouldSuppressRowSelectionToggle } from '../utils/selection';
 import { nodeEditorId } from '../utils/nodeEditor';
 import { NodeTypeBadge } from './NodeTypeBadge';
@@ -94,7 +95,8 @@ export function NodeRow({
         <Lightswitch
           size="sm"
           data-no-row-select
-          aria-label={t('Show {title}', { title })}
+          className={hiddenSwitchLabelClass}
+          label={t('Show {title}', { title })}
           checked={node.enabled}
           disabled={changingNodeSet}
           onCheckedChange={(checked) => void toggleEnabled(node.key, checked)}

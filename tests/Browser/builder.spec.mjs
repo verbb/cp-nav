@@ -64,7 +64,7 @@ test('persists edits moves and visibility, isolates layouts, and recovers a reje
   await expect(page.getByText('Deliberate test failure', { exact: true })).toBeVisible();
   await expect.poll(() => rows.evaluateAll(nodes => nodes.map(node => node.dataset.key))).toEqual(expected);
   const toggle = waitAction(page, 'update-node');
-  await rowFor(page, 'Edited browser docs').getByRole('switch').click();
+  await rowFor(page, 'Edited browser docs').getByRole('switch', { name: 'Show Edited browser docs' }).click();
   expect((await toggle).status()).toBe(200);
   await page.reload();
   await expect(rowFor(page, 'Edited browser docs').getByRole('switch')).not.toBeChecked();

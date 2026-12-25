@@ -22,6 +22,7 @@ import {
   type NodeEditorFieldErrors,
   type NodeEditorFormState,
 } from '../utils/nodeEditor';
+import { hiddenSwitchLabelClass } from '../utils/hiddenSwitchLabel';
 import { CustomIconInput } from './CustomIconInput';
 
 /** ~375px — between kit flush default (22.5rem) and a full CP field column. */
@@ -475,6 +476,7 @@ export function NodeEditorPopover() {
               <Input
                 key={`currLabel-${fieldMountKey}`}
                 name="currLabel"
+                aria-label={t('Label')}
                 disabled={saving}
                 defaultValue={fields.currLabel}
                 onChange={(event: Event) => {
@@ -498,6 +500,7 @@ export function NodeEditorPopover() {
                 <Input
                   key={`url-${fieldMountKey}`}
                   name="url"
+                  aria-label={t('URL')}
                   disabled={saving}
                   defaultValue={fields.url}
                   onChange={(event: Event) => {
@@ -518,6 +521,8 @@ export function NodeEditorPopover() {
                 instructions={t('Whether to open this page in a new window.')}
               >
                 <Lightswitch
+                  className={hiddenSwitchLabelClass}
+                  label={t('New window')}
                   disabled={saving}
                   checked={fields.newWindow}
                   onCheckedChange={(checked) => {
