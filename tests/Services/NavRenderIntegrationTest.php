@@ -35,3 +35,12 @@ it('renders exact customization order visibility children and live badges from a
     }
     expect(CpNav::$plugin->getNavSources()->getTree())->toBe($sources);
 });
+
+it('gives links that share a URL their own IDs', function() {
+    $nodes = [
+        new ResolvedNavNode('manual:one', 'One', '#', 10, null, 'manual', true),
+        new ResolvedNavNode('manual:two', 'Two', '#', 20, null, 'manual', true),
+    ];
+    $ids = array_column(CpNav::$plugin->getNavRenderer()->toCraftNavItems([], $nodes), 'id');
+    expect($ids)->toBe(['nav-manual-one', 'nav-manual-two']);
+});

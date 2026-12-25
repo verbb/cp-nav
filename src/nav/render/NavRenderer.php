@@ -201,6 +201,9 @@ final class NavRenderer extends Component
 
         if ($registry?->htmlId !== null) {
             $item['id'] = $registry->htmlId;
+        } elseif (NodeKey::isManual($resolved->key)) {
+            // Craft builds missing IDs from the URL, and uses them to open submenus. Links can share a URL.
+            $item['id'] = 'nav-manual-' . NodeKey::split($resolved->key)[1];
         }
 
         if (!$allowedUrl) {

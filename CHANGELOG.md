@@ -8,6 +8,7 @@
 - Fixed nested menu items disappearing for users who can’t access the parent item. They now appear at the top level for those users, so check any items nested under Settings or Utilities.
 - Fixed renaming or hiding a menu item sometimes moving another item.
 - Fixed Globals sometimes missing from the builder after caches are cleared.
+- Fixed the wrong submenu opening when two links use the same URL.
 
 ## 6.0.7 - 2026-12-19
 
