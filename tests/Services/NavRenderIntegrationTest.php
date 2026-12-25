@@ -190,3 +190,31 @@ it('applies saved settings to the same item for every user when items share a pa
         ['plugin:cp-nav', true, 20, null, 'My items'], [['Dashboard', 'My items'], ['Dashboard', 'My items']],
     ];
 });
+
+it('keeps submenu handles for the items a parent registers itself', function() {
+    $shop = ['label' => 'Shop', 'url' => 'fixture-shop', 'subnav' => [
+        'orders' => ['label' => 'Orders', 'url' => 'fixture-shop/orders'],
+        'settings' => ['label' => 'Shop settings', 'url' => 'fixture-shop/settings'],
+    ]];
+    $tools = ['label' => 'Tools', 'url' => 'fixture-tools', 'subnav' => ['settings' => ['label' => 'Tool settings', 'url' => 'fixture-tools/settings']]];
+    $settings = ['label' => 'Settings', 'url' => 'settings'];
+    $this->fixtureProvider(fn(RegisterCpNavItemsEvent $event) => $event->navItems = [$shop, $tools, $settings]);
+    $layout = $this->fixtureLayout();
+    // Both moved items come before the shop's own settings.
+    expect(CpNav::$plugin->getNavBuilder()->reorder($layout->id, [
+        ['key' => 'craft:fixture-shop', 'parentKey' => null],
+        ['key' => 'craft:settings', 'parentKey' => 'craft:fixture-shop'],
+        ['key' => 'craft:fixture-tools/settings', 'parentKey' => 'craft:fixture-shop'],
+        ['key' => 'craft:fixture-shop/orders', 'parentKey' => 'craft:fixture-shop'],
+        ['key' => 'craft:fixture-shop/settings', 'parentKey' => 'craft:fixture-shop'],
+        ['key' => 'craft:fixture-tools', 'parentKey' => null],
+    ]))->toBeTrue();
+
+    $sources = CpNav::$plugin->getNavSources()->getTree();
+    $customizations = CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid);
+    $items = CpNav::$plugin->getNavRenderer()->toCraftNavItems($sources, CpNav::$plugin->getNavResolver()->resolve($sources, $customizations, $layout->uid));
+
+    expect(array_column($items[0]['subnav'], 'label'))->toBe(['Settings', 'Tool settings', 'Orders', 'Shop settings']);
+    expect($items[0]['subnav']['settings']['label'])->toBe('Shop settings');
+    expect(array_keys($items[0]['subnav']))->toBe(['craft-settings', 'settings-2', 'orders', 'settings']);
+});

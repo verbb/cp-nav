@@ -244,13 +244,21 @@ final class NavRenderer extends Component
 
         if ($childNodes !== []) {
             $item['subnav'] = [];
+            $ownHandles = [];
+
+            // Craft highlights submenu items by handle, so the parent's own items keep theirs.
+            foreach ($childNodes as $childResolved) {
+                if (($registryIndex[$childResolved->key] ?? null)?->parentKey === $resolved->key) {
+                    $ownHandles[$this->_subnavHandleFromResolved($childResolved, $registryIndex)] = $childResolved->key;
+                }
+            }
 
             foreach ($childNodes as $childResolved) {
                 $childItem = $this->_buildItem($childResolved, $byParent, $registryIndex, $badgeCounts);
                 $handle = $this->_subnavHandleFromResolved($childResolved, $registryIndex);
 
-                if (isset($item['subnav'][$handle])) {
-                    $handle = $this->_uniqueSubnavHandle($handle, $item['subnav']);
+                if (isset($item['subnav'][$handle]) || ($ownHandles[$handle] ?? $childResolved->key) !== $childResolved->key) {
+                    $handle = $this->_uniqueSubnavHandle($handle, $item['subnav'] + $ownHandles);
                 }
 
                 $item['subnav'][$handle] = $childItem;
@@ -375,10 +383,9 @@ final class NavRenderer extends Component
             return 'manual-' . StringHelper::toKebabCase(substr($uuid, 0, 8));
         }
 
-        [, $path] = NodeKey::split($resolved->key);
-        $basename = basename(str_replace(':', '/', $path));
-
-        return $basename !== '' ? $basename : StringHelper::toKebabCase($resolved->key);
+        // A top-level item isn't a submenu item of its new parent. A short handle such as `settings`
+        // would match the selected submenu item of other plugins' pages.
+        return preg_replace('/[^\w\-]+/', '-', $resolved->key);
     }
 
     private function _uniqueSubnavHandle(string $handle, array $existing): string
