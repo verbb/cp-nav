@@ -164,7 +164,9 @@ final class NavRenderer extends Component
         // User-uploaded SVG overrides any Craft/plugin icon (font or path).
         $customIconPath = $this->_customIconPath($resolved->customIcon);
         $icon = $customIconPath ?: $this->_resolvedIcon($resolved->icon, $registry?->icon, $registry !== null);
-        $url = $this->_relativeUrl($this->resolveUrl($resolved->url));
+        // Manual items from before v6 can have no URL, and act as headings.
+        $isHeading = NodeKey::isManual($resolved->key) && trim($resolved->url) === '';
+        $url = $isHeading ? '' : $this->_relativeUrl($this->resolveUrl($resolved->url));
         // Check the final href, including expanded aliases and stripped CP path prefixes.
         $allowedUrl = ManualUrl::isAllowed($url);
 

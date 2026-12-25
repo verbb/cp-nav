@@ -44,3 +44,15 @@ it('gives links that share a URL their own IDs', function() {
     $ids = array_column(CpNav::$plugin->getNavRenderer()->toCraftNavItems([], $nodes), 'id');
     expect($ids)->toBe(['nav-manual-one', 'nav-manual-two']);
 });
+
+it('renders manual items without a URL as headings', function() {
+    $nodes = [
+        new ResolvedNavNode('manual:heading', 'Content', '', 10, null, 'manual', true),
+        new ResolvedNavNode('manual:child', 'Entries', 'entries', 10, 'manual:heading', 'manual', true),
+    ];
+    $item = CpNav::$plugin->getNavRenderer()->toCraftNavItems([], $nodes)[0];
+    expect($item['label'])->toBe('Content');
+    expect($item['linkAttributes']['href'])->toBeFalse();
+    expect($item['url'])->not->toBe('dashboard');
+    expect(array_column($item['subnav'], 'url'))->toBe(['entries']);
+});
