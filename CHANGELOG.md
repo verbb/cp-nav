@@ -28,6 +28,7 @@
 - Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
 - Fixed layouts being lost when installing the plugin on a project that already has it in Project Config.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
+- Fixed the first menu item row being an empty keyboard stop in the builder.
 - Fixed sidebar dividers taking keyboard focus.
 - Fixed renamed items keeping their original name for screen readers.
 - Fixed nested menu items not being indented in the builder for right-to-left languages.

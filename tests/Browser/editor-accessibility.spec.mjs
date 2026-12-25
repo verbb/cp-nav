@@ -159,6 +159,18 @@ test('keeps the create form actions within a short window', async ({ page }) => 
   await expect(save).toBeInViewport({ ratio: 1 });
 });
 
+test('tabs past the first row to its controls', async ({ page }) => {
+  await expect(page.locator('[data-tree-row][tabindex="0"]')).toHaveCount(0);
+  const visibility = page.locator('[data-tree-row]').first().getByRole('switch');
+  await visibility.focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return Boolean(active?.closest('[data-tree-row]'));
+  })).toBe(false);
+});
+
 test('shows a create form error in a short window', async ({ page }) => {
   await page.setViewportSize({ width: 720, height: 394 });
   await createTrigger(page).click();

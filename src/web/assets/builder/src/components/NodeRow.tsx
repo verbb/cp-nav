@@ -74,6 +74,8 @@ export function NodeRow({
       ref={registerElement}
       role="row"
       {...dragProps}
+      // The row has no keyboard actions of its own. Its controls are the tab stops.
+      tabIndex={-1}
       onDragOver={(event) => {
         treeOnDragOver?.(event);
         if (event.dataTransfer) {
