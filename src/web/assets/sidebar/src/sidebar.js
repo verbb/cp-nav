@@ -49,6 +49,8 @@ Craft.CpNav.decorateNav = function($nav) {
     // Craft's root URL matching runs after the nav event. Restore native selection
     // when the current destination now lives beneath a different sidebar item.
     const current = new URL(window.location.href);
+    // Craft adds `site` to its own links on multi-site installs, and picks a site for addresses without one.
+    const currentSite = current.searchParams.get('site') ?? Craft.sites?.find((site) => site.id === Craft.siteId)?.handle;
     const routePath = (url) => (url.searchParams.get('p') || url.pathname).replace(/^\/+|\/+$/g, '');
     const currentPaths = [routePath(current)];
     const accountPath = routePath(new URL(Craft.getCpUrl('myaccount'), current));
@@ -67,7 +69,7 @@ Craft.CpNav.decorateNav = function($nav) {
         if (!path || !currentPaths.some((currentPath) => currentPath === path || currentPath.startsWith(path + '/'))) {
             return;
         }
-        if ([...url.searchParams].some(([key, value]) => key !== 'p' && current.searchParams.get(key) !== value)) {
+        if ([...url.searchParams].some(([key, value]) => key !== 'p' && (key === 'site' ? currentSite : current.searchParams.get(key)) !== value)) {
             return;
         }
         if (path.length > longestPath) {
