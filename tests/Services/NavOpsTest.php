@@ -109,6 +109,91 @@ it('keeps the menu order when a newly added item is renamed after a drag', funct
     expect($order())->toBe($before);
 })->with([1, 2, 3]);
 
+it('keeps the place of saved items that a reorder request leaves out', function(string $case) {
+    $installed = true;
+    $this->fixtureProvider(function($event) use (&$installed) {
+        $items = [];
+
+        foreach (['one', 'two', 'three', 'four', 'five'] as $name) {
+            if ($name !== 'two' || $installed) {
+                $subnav = array_map(fn(int $i): array => ['label' => "{$name} {$i}", 'url' => "fixture-{$name}/{$i}"], range(1, 3));
+                $items[] = ['label' => $name, 'url' => "fixture-{$name}", 'subnav' => $subnav];
+            }
+        }
+
+        $event->navItems = $items;
+    });
+    CpNav::$plugin->getNavSources()->invalidate();
+    $builder = CpNav::$plugin->getNavBuilder();
+    $layout = $this->fixtureLayout();
+    $order = fn(): array => array_values(array_map(
+        fn($item) => $item->nodeKey,
+        array_filter($builder->getLayoutNavItemsForLayout($layout->id), fn($item) => !$item->getParent()),
+    ));
+    // The browser sends every row, with nested items after their parent.
+    $payload = function(array $keys) use ($builder, $layout): array {
+        $items = [];
+
+        foreach ($keys as $key) {
+            $items[] = ['key' => $key, 'parentKey' => null];
+
+            foreach ($builder->getLayoutNavItemByKey($layout->id, $key)->getChildren() as $child) {
+                $items[] = ['key' => $child->nodeKey, 'parentKey' => $key];
+            }
+        }
+
+        return $items;
+    };
+
+    if ($case === 'link added in another tab') {
+        $created = CpNav::$plugin->getNavBuilderApi()->createNode($layout->id, ['type' => 'manual', 'currLabel' => 'New', 'url' => 'dashboard']);
+        $expected = ['craft:fixture-one', 'craft:fixture-two', 'craft:fixture-three', 'craft:fixture-five', 'craft:fixture-four', $created['key']];
+        expect($builder->reorder($layout->id, $payload(array_slice($expected, 0, 5))))->toBeTrue();
+    } else {
+        expect($builder->reorder($layout->id, $payload($order())))->toBeTrue();
+        $installed = false;
+        CpNav::$plugin->getNavSources()->invalidate();
+        $expected = ['craft:fixture-one', 'craft:fixture-two', 'craft:fixture-three', 'craft:fixture-five', 'craft:fixture-four'];
+        expect($builder->reorder($layout->id, $payload(array_values(array_diff($expected, ['craft:fixture-two'])))))->toBeTrue();
+        $installed = true;
+        CpNav::$plugin->getNavSources()->invalidate();
+    }
+
+    expect($order())->toBe($expected);
+})->with(['link added in another tab', 'plugin disabled for a while']);
+
+it('keeps the place of an omitted item when another item is nested or brought back out', function(string $case) {
+    $installed = true;
+    $this->fixtureProvider(function($event) use (&$installed) {
+        $names = array_filter(['one', 'two', 'three', 'four', 'five', 'six'], fn(string $name): bool => $name !== 'five' || $installed);
+        $event->navItems = array_values(array_map(fn(string $name): array => ['label' => $name, 'url' => "fixture-{$name}"], $names));
+    });
+    CpNav::$plugin->getNavSources()->invalidate();
+    $builder = CpNav::$plugin->getNavBuilder();
+    $layout = $this->fixtureLayout();
+    $order = fn(): array => array_values(array_map(
+        fn($item) => $item->currLabel,
+        array_filter($builder->getLayoutNavItemsForLayout($layout->id), fn($item) => !$item->getParent()),
+    ));
+    $payload = fn(array $parents): array => array_map(
+        fn(string $name, ?string $parent): array => ['key' => "craft:fixture-{$name}", 'parentKey' => $parent ? "craft:fixture-{$parent}" : null],
+        array_keys($parents),
+        $parents,
+    );
+    $flat = ['one' => null, 'two' => null, 'three' => null, 'four' => null, 'five' => null, 'six' => null];
+    $nested = ['one' => null, 'two' => 'one', 'three' => 'one', 'four' => null, 'five' => null, 'six' => null];
+    [$before, $after] = $case === 'nested' ? [$flat, $nested] : [$nested, $flat];
+    expect($builder->reorder($layout->id, $payload($before)))->toBeTrue();
+
+    $installed = false;
+    CpNav::$plugin->getNavSources()->invalidate();
+    unset($after['five']);
+    expect($builder->reorder($layout->id, $payload($after)))->toBeTrue();
+    $installed = true;
+    CpNav::$plugin->getNavSources()->invalidate();
+    expect($order())->toBe($case === 'nested' ? ['one', 'four', 'five', 'six'] : ['one', 'two', 'three', 'four', 'five', 'six']);
+})->with(['nested', 'brought back out']);
+
 it('keeps a hidden item hidden when a drag saves it at the top level', function() {
     $subnav = [];
     $this->fixtureProvider(function($event) use (&$subnav) {

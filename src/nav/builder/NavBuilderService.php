@@ -204,6 +204,7 @@ class NavBuilderService extends Component
             );
         }
 
+        $updated = $this->_keepOmittedPositions($items, $nodesByKey, $overlay, $updated);
         CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $updated);
 
         return true;
@@ -698,6 +699,63 @@ class NavBuilderService extends Component
         }
 
         CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $updated);
+    }
+
+    /**
+     * A reorder request has the items the browser loaded. Saved items it leaves out, such as those of a
+     * disabled plugin or a link added in another tab, keep their place among their siblings.
+     */
+    private function _keepOmittedPositions(array $items, array $nodesByKey, array $overlay, array $updated): array
+    {
+        $submitted = array_column($items, 'key');
+        $sorts = [];
+        $omitted = [];
+
+        foreach ($nodesByKey as $key => $navigation) {
+            if (in_array($key, $submitted, true)) {
+                $sorts[(string)$navigation->getParent()?->nodeKey][$key] = $navigation->sortOrder;
+            }
+        }
+
+        foreach (array_diff_key($overlay, array_flip($submitted)) as $key => $node) {
+            $navigation = $nodesByKey[$key] ?? null;
+            // Items missing from the menu have no default parent to inherit, but the key shows most top-level items.
+            $isRoot = str_starts_with($key, NodeKey::NS_PLUGIN . ':') ? substr_count($key, ':') === 1 : !str_contains($key, '/');
+            $parent = $navigation ? (string)$navigation->getParent()?->nodeKey : $node->parent ?? ($isRoot ? '' : null);
+
+            if ($parent !== null) {
+                $omitted[$key] = $parent;
+                $sorts[$parent][$key] = $navigation->sortOrder ?? $node->sort;
+            }
+        }
+
+        foreach (array_unique($omitted) as $parent) {
+            $siblings = array_values(array_filter($submitted, fn(string $key): bool => $updated[$key]->parent === $parent));
+            asort($sorts[$parent]);
+
+            // Count only the items that are siblings both before and after, so nesting an item doesn't shift the others.
+            $stayed = array_values(array_filter(
+                array_keys($sorts[$parent]),
+                fn(string $key): bool => isset($omitted[$key]) || in_array($key, $siblings, true),
+            ));
+
+            foreach ($stayed as $count => $key) {
+                if (!isset($omitted[$key])) {
+                    continue;
+                }
+
+                $isLast = array_diff(array_slice($stayed, $count), array_keys($omitted)) === [];
+                $positions = array_keys(array_intersect($siblings, $stayed));
+                $position = $count === 0 ? 0 : $positions[$count - 1] + 1;
+                array_splice($siblings, $isLast ? count($siblings) : $position, 0, [$key]);
+            }
+
+            foreach ($siblings as $position => $key) {
+                $updated[$key] = CustomizationNode::fromConfig($key, ['sort' => ($position + 1) * 10] + $updated[$key]->toConfig());
+            }
+        }
+
+        return $updated;
     }
 
     private function _defaultCustomizationNode(string $key, LayoutNavItem $navigation): CustomizationNode

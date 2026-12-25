@@ -7,6 +7,7 @@
 - Fixed reordering failing, and submenu links going missing, when a nested menu item later gained its own submenu.
 - Fixed nested menu items disappearing for users who can’t access the parent item. They now appear at the top level for those users, so check any items nested under Settings or Utilities.
 - Fixed renaming or hiding a menu item sometimes moving another item.
+- Fixed dragging a menu item sometimes moving links added in another tab, or items from a disabled plugin.
 - Fixed new links and dividers moving up the menu as Craft and plugin items are added.
 - Fixed Globals sometimes missing from the builder after caches are cleared.
 - Fixed the builder not always listing menu items that plugins add based on their own data.
