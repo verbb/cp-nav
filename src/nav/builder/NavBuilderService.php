@@ -105,6 +105,7 @@ class NavBuilderService extends Component
         $layout = $navigation->getLayout();
         $overlay = CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid);
         $node = $overlay[$navigation->nodeKey] ?? $this->_defaultCustomizationNode($navigation->nodeKey, $navigation);
+        $this->_saveShiftedSiblings($layout, $overlay, $navigation->nodeKey);
 
         CpNav::$plugin->getNavCustomization()->saveNode(
             $layout->uid,
@@ -355,6 +356,8 @@ class NavBuilderService extends Component
             ? ($navigation->type ?? $existing->type)
             : $existing->type;
 
+        $this->_saveShiftedSiblings($layout, $overlay, $key);
+
         CpNav::$plugin->getNavCustomization()->saveNode(
             $layout->uid,
             new CustomizationNode(
@@ -588,6 +591,64 @@ class NavBuilderService extends Component
         $navigation->uid = $this->_uidFromKey($node->key);
 
         return $navigation;
+    }
+
+    /**
+     * An item saved for the first time keeps its displayed position. Its siblings must be stored at
+     * theirs too, or their order changes on the next load.
+     */
+    private function _saveShiftedSiblings(Layout $layout, array $overlay, string $key): void
+    {
+        if ($overlay === [] || isset($overlay[$key])) {
+            return;
+        }
+
+        $resolved = CpNav::$plugin->getNavResolver()->resolve(
+            CpNav::$plugin->getNavSources()->getTree(),
+            $overlay,
+            $layout->uid,
+            applyEvents: false,
+        );
+        $parentKey = null;
+
+        foreach ($resolved as $node) {
+            if ($node->key === $key) {
+                $parentKey = $node->parentKey;
+
+                break;
+            }
+        }
+
+        $updated = $overlay;
+
+        foreach ($resolved as $node) {
+            $saved = $overlay[$node->key] ?? null;
+
+            // An item shown at the top level for now keeps its saved place under its parent.
+            if ($node->key === $key || $node->parentKey !== $parentKey || ($saved && ($saved->resolvedParent($parentKey) !== $parentKey || $node->sort === $saved->sort))) {
+                continue;
+            }
+
+            // Other unsaved items are placed by their saved neighbours, so they need storing as well.
+            $saved ??= new CustomizationNode(key: $node->key);
+
+            $updated[$node->key] = new CustomizationNode(
+                key: $saved->key,
+                enabled: $saved->enabled,
+                sort: $node->sort,
+                parent: $saved->parent,
+                label: $saved->label,
+                type: $saved->type,
+                url: $saved->url,
+                icon: $saved->icon,
+                customIcon: $saved->customIcon,
+                newWindow: $saved->newWindow,
+            );
+        }
+
+        if ($updated !== $overlay) {
+            CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $updated);
+        }
     }
 
     private function _defaultCustomizationNode(string $key, LayoutNavItem $navigation): CustomizationNode

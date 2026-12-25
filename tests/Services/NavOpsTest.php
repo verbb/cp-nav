@@ -28,6 +28,61 @@ it('duplicates all customization values metadata and acknowledgements independen
     expect($service->getCustomizationForLayout($source->uid))->toEqual($nodes);
 });
 
+it('keeps the menu order when untouched items are renamed or hidden one after another', function() {
+    $this->fixtureProvider(function($event) {
+        foreach (range(1, 8) as $i) {
+            $event->navItems[] = ['label' => "Provider {$i}", 'url' => "fixture-provider-{$i}"];
+        }
+    });
+    CpNav::$plugin->getNavSources()->invalidate();
+    $builder = CpNav::$plugin->getNavBuilder();
+    $layout = $this->fixtureLayout();
+    $order = function() use ($builder, $layout): array {
+        $roots = array_filter($builder->getLayoutNavItemsForLayout($layout->id), fn($item) => !$item->getParent());
+
+        return array_values(array_map(fn($item) => $item->nodeKey, $roots));
+    };
+    $before = $order();
+    expect(count($before))->toBeGreaterThan(9);
+
+    // Bottom to top: each save happens above items that already have a stored sort.
+    foreach (array_reverse($before) as $index => $key) {
+        $item = $builder->getLayoutNavItemByKey($layout->id, $key);
+
+        if ($index % 2) {
+            expect($builder->toggleEnabled($layout->id, $item->id, false))->toBeTrue();
+        } else {
+            $item->currLabel = "Renamed {$index}";
+            expect($builder->saveLayoutNavItem($item))->toBeTrue();
+        }
+        expect($order())->toBe($before);
+    }
+});
+
+it('keeps the menu order when a newly added item is renamed after a drag', function(int $position) {
+    $names = $base = ['dashboard', 'entries', 'assets', 'users', 'utilities', 'settings'];
+    $this->fixtureProvider(function($event) use (&$names) {
+        $event->navItems = array_map(fn(string $name): array => ['label' => $name, 'url' => "fixture-{$name}"], $names);
+    });
+    CpNav::$plugin->getNavSources()->invalidate();
+    $builder = CpNav::$plugin->getNavBuilder();
+    $layout = $this->fixtureLayout();
+    $order = fn(): array => array_values(array_map(fn($item) => $item->nodeKey, $builder->getLayoutNavItemsForLayout($layout->id)));
+    expect($builder->reorder($layout->id, array_map(
+        fn(string $name): array => ['key' => "craft:fixture-{$name}", 'parentKey' => null],
+        ['dashboard', 'assets', 'entries', 'users', 'utilities', 'settings'],
+    )))->toBeTrue();
+
+    $names = $base;
+    array_splice($names, $position, 0, ['blog', 'forms']);
+    CpNav::$plugin->getNavSources()->invalidate();
+    $before = $order();
+    $forms = $builder->getLayoutNavItemByKey($layout->id, 'craft:fixture-forms');
+    $forms->currLabel = 'Contact forms';
+    expect($builder->saveLayoutNavItem($forms))->toBeTrue();
+    expect($order())->toBe($before);
+})->with([1, 2, 3]);
+
 it('keeps a hidden item hidden when a drag saves it at the top level', function() {
     $subnav = [];
     $this->fixtureProvider(function($event) use (&$subnav) {

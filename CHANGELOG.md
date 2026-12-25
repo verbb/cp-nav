@@ -6,6 +6,7 @@
 - Fixed menu items added by plugins and modules during `onInit()` ignoring saved names, positions and visibility. ([#143](https://github.com/verbb/cp-nav/issues/143))
 - Fixed reordering failing, and submenu links going missing, when a nested menu item later gained its own submenu.
 - Fixed nested menu items disappearing for users who can’t access the parent item. They now appear at the top level for those users, so check any items nested under Settings or Utilities.
+- Fixed renaming or hiding a menu item sometimes moving another item.
 
 ## 6.0.7 - 2026-12-19
 
