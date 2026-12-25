@@ -6,11 +6,12 @@ import {
   type CSSProperties,
   type FormEvent,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Button, Field, Input, Lightswitch, Popover } from '@verbb/plugin-kit-react/components';
 import { useBuilderStore } from '../store';
 import { t } from '../api';
 import type { CustomIconPreview } from '../types';
+import { cn } from '../utils/cn';
 import { type PkOpenChangeEvent } from '../utils/pluginKitEvents';
 import {
   emptyCreateForm,
@@ -45,6 +46,7 @@ type PkInputHost = HTMLElement & { value: string };
 /** Nested `pk-popup` — `positionMethod: 'fixed'` skips the native top layer (modal handoff). */
 type PkPopupHost = HTMLElement & {
   positionMethod?: 'fixed' | 'absolute';
+  autoSize?: 'horizontal' | 'vertical' | 'both';
 };
 
 function forcePopoverFixedPosition(popoverHost: HTMLElement | null): void {
@@ -52,6 +54,15 @@ function forcePopoverFixedPosition(popoverHost: HTMLElement | null): void {
 
   if (popup && popup.positionMethod !== 'fixed') {
     popup.positionMethod = 'fixed';
+  }
+}
+
+/** Publishes `--pk-popup-available-height`, the room between the trigger and the window edge. */
+function limitPopoverHeight(popoverHost: HTMLElement | null): void {
+  const popup = popoverHost?.shadowRoot?.querySelector('pk-popup') as PkPopupHost | null;
+
+  if (popup) {
+    popup.autoSize = 'vertical';
   }
 }
 
@@ -185,6 +196,12 @@ export function NodeEditorPopover() {
       }
 
       forcePopoverFixedPosition(host);
+
+      // The create trigger sits in Craft's sticky header, so page scrolling can't reveal a cut-off form.
+      if (session.kind === 'create') {
+        limitPopoverHeight(host);
+      }
+
       setOpen(true);
     };
 
@@ -354,9 +371,15 @@ export function NodeEditorPopover() {
       type: editorType,
       isCreate: visibleSession.kind === 'create',
     });
-    setErrors(nextErrors);
+    flushSync(() => setErrors(nextErrors));
 
     if (hasFieldErrors(nextErrors)) {
+      // In a short window, the message can be below the visible fields. The field renders it after React.
+      const field = formRef.current
+        ?.querySelector(`pk-input[name="${nextErrors.currLabel ? 'currLabel' : 'url'}"]`)
+        ?.closest<HTMLElement & { updateComplete: Promise<unknown> }>('pk-field');
+      void field?.updateComplete.then(() => field.scrollIntoView({ block: 'end' }));
+
       return;
     }
 
@@ -455,10 +478,18 @@ export function NodeEditorPopover() {
           ref={formRef}
           aria-label={visibleSession.kind === 'create' ? t('New menu item') : t('Edit menu item')}
           className="flex max-w-[calc(100vw-2rem)] min-w-0 flex-col overflow-hidden rounded-[var(--pk-radius-md)]"
-          style={{ width: POPOVER_WIDTH }}
+          style={{
+            width: POPOVER_WIDTH,
+            maxHeight: visibleSession.kind === 'create' ? 'var(--pk-popup-available-height)' : undefined,
+          }}
           onSubmit={handleSubmit}
         >
-          <div className="flex min-w-0 flex-col gap-4 p-4 [&_pk-field]:min-w-0 [&_pk-input]:w-full">
+          <div
+            className={cn(
+              'flex min-w-0 flex-col gap-4 p-4 [&_pk-field]:min-w-0 [&_pk-input]:w-full',
+              visibleSession.kind === 'create' && 'min-h-0 overflow-y-auto',
+            )}
+          >
             <Field
               label={t('Label')}
               instructions={

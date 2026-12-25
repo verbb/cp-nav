@@ -144,3 +144,26 @@ test('keeps the editor open while Escape dismisses the nested icon picker', asyn
   await expect(labelField(page)).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test('keeps the create form actions within a short window', async ({ page }) => {
+  // A 1440 x 789 window at 200% zoom.
+  await page.setViewportSize({ width: 720, height: 394 });
+  await createTrigger(page).click();
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeVisible();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport({ ratio: 1 });
+  const newWindow = page.locator('pk-popover pk-lightswitch');
+  await newWindow.scrollIntoViewIfNeeded();
+  await expect(newWindow).toBeInViewport({ ratio: 1 });
+  await expect(save).toBeInViewport({ ratio: 1 });
+});
+
+test('shows a create form error in a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 394 });
+  await createTrigger(page).click();
+  await labelField(page).fill('Help');
+  await page.locator('pk-input[name="url"] input').fill('');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('URL cannot be blank.', { exact: true })).toBeInViewport({ ratio: 1 });
+});

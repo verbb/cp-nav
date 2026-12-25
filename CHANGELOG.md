@@ -31,6 +31,7 @@
 - Fixed sidebar dividers taking keyboard focus.
 - Fixed renamed items keeping their original name for screen readers.
 - Fixed nested menu items not being indented in the builder for right-to-left languages.
+- Fixed the new menu item form’s buttons being out of reach in short windows, such as when zoomed in.
 - Fixed the **Show** switch keeping an unsaved change when the connection drops.
 - Fixed custom icons disappearing when another icon uses the same internal IDs.
 
