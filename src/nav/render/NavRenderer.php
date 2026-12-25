@@ -180,7 +180,8 @@ final class NavRenderer extends Component
         $allowedUrl = ManualUrl::isAllowed($url);
 
         $item = [
-            'label' => $resolved->label,
+            // Craft and plugins translate their own labels. Saved ones are translated for each user.
+            'label' => $registry && $resolved->label === $registry->defaultLabel ? $resolved->label : Craft::t('app', $resolved->label),
             'url' => $allowedUrl ? $url : '#',
         ];
 
@@ -270,7 +271,7 @@ final class NavRenderer extends Component
 
         return [
             'id' => 'nav-divider-' . $uuid,
-            'label' => $resolved->label,
+            'label' => Craft::t('app', $resolved->label),
             // Sentinel path — never matches a real CP route; href is stripped via linkAttributes.
             'url' => '__cpnav-divider',
             'linkAttributes' => [

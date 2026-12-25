@@ -5,6 +5,27 @@ use verbb\cpnav\CpNav;
 use verbb\cpnav\nav\customization\CustomizationNode;
 use verbb\cpnav\nav\resolve\ResolvedNavNode;
 
+it('translates saved labels for each user', function() {
+    $layout = $this->fixtureLayout();
+    $this->fixtureProvider(function(RegisterCpNavItemsEvent $event) {
+        $event->navItems[] = ['label' => 'Dashboard', 'url' => 'quality-home'];
+    });
+    CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, [
+        'craft:dashboard' => new CustomizationNode('craft:dashboard', true, 10, '', 'Content'),
+        'manual:docs' => new CustomizationNode('manual:docs', true, 20, '', 'Settings', 'manual', 'docs'),
+        'divider:tools' => new CustomizationNode('divider:tools', true, 30, '', 'Utilities', 'divider'),
+    ]);
+    $language = Craft::$app->language;
+    $this->onCleanup(fn() => Craft::$app->language = $language);
+    Craft::$app->language = 'de';
+    $sources = CpNav::$plugin->getNavSources()->getTree();
+    $resolved = CpNav::$plugin->getNavResolver()->resolve($sources, CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid), $layout->uid);
+    $labels = array_column(CpNav::$plugin->getNavRenderer()->toCraftNavItems($sources, $resolved), 'label');
+
+    expect($labels)->toContain('Inhalt', 'Einstellungen', 'Werkzeuge', 'Dashboard');
+    expect($labels)->not->toContain('Content', 'Utilities');
+});
+
 it('renders exact customization order visibility children and live badges from a warm catalog', function() {
     $layout = $this->fixtureLayout();
     $this->fixtureProvider(function(RegisterCpNavItemsEvent $event) {
