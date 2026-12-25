@@ -29,3 +29,33 @@ it('filters an installed plugin using the current editor permissions despite an 
     }
 });
 
+
+it('keeps items the user can open when their parent is not available to them', function() {
+    $resolved = [
+        new ResolvedNavNode('craft:dashboard', 'Dashboard', 'dashboard', 10, null, 'craft', true),
+        new ResolvedNavNode('craft:users', 'Users', 'users', 20, null, 'craft', true),
+        new ResolvedNavNode('craft:entries', 'Entries', 'entries', 30, null, 'craft', true),
+        new ResolvedNavNode('manual:one', 'Handbook', 'https://example.test', 10, 'craft:users', 'manual', true),
+        new ResolvedNavNode('craft:assets', 'Assets', 'assets', 20, 'craft:users', 'craft', true),
+    ];
+    $live = fn(array $urls) => array_map(fn(string $url) => ['label' => $url, 'url' => $url], $urls);
+    $tree = function(array $nodes): array {
+        $rows = [];
+        foreach (CpNav::$plugin->getNavRenderer()->toCraftNavItems([], $nodes) as $item) {
+            $rows[] = $item['label'] . (isset($item['subnav']) ? '[' . implode(',', array_column($item['subnav'], 'label')) . ']' : '');
+        }
+        return $rows;
+    };
+    $permissions = CpNav::$plugin->getNavPermissions();
+
+    expect($tree($permissions->filter($resolved, [], $live(['dashboard', 'entries', 'assets']))))
+        ->toBe(['Dashboard', 'Handbook', 'Assets', 'Entries']);
+    // Assets itself is still subject to the user's access.
+    expect($tree($permissions->filter($resolved, [], $live(['dashboard', 'entries']))))
+        ->toBe(['Dashboard', 'Handbook', 'Entries']);
+    expect($permissions->filter($resolved, [], $live(['dashboard', 'users', 'entries', 'assets'])))->toBe($resolved);
+
+    // An administrator's Show setting on the parent keeps hiding its children.
+    $resolved[1] = new ResolvedNavNode('craft:users', 'Users', 'users', 20, null, 'craft', false);
+    expect($tree($permissions->filter($resolved, [], $live(['dashboard', 'entries', 'assets']))))->toBe(['Dashboard', 'Entries']);
+});

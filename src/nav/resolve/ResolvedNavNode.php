@@ -65,4 +65,22 @@ final class ResolvedNavNode
             isOrphan: $isOrphan,
         );
     }
+
+    /** Move to the top level at a new position. */
+    public function withRootSort(int $sort): self
+    {
+        return new self(
+            key: $this->key,
+            label: $this->label,
+            url: $this->url,
+            sort: $sort,
+            parentKey: null,
+            source: $this->source,
+            enabled: $this->enabled,
+            icon: $this->icon,
+            customIcon: $this->customIcon,
+            newWindow: $this->newWindow,
+            isOrphan: $this->isOrphan,
+        );
+    }
 }

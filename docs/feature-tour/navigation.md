@@ -18,6 +18,8 @@ Turn off **Show** beside an item to hide it from the selected layout. Its saved 
 
 Visibility is separate from access. Craft and plugin items only appear when they are available to the signed-in person. Hiding a link doesn't revoke access to its destination, and showing it doesn't grant access. Use Craft's user permissions to control what editors can access, then test the sidebar with an editor account rather than relying on an administrator's view.
 
+When someone can't access a top-level item, any nested items they can access appear at the top level in its place. Turning off **Show** for a top-level item hides everything nested beneath it.
+
 ## New Craft or Plugin Items
 
 When Craft or an installed plugin adds a menu item, it appears among its siblings at Craft's default position. The builder displays a notice when there are new items you haven't acknowledged for that layout.

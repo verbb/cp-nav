@@ -12,7 +12,7 @@ Enable **New window** if you want the browser to open the destination in a new t
 
 Click **Save** to add the item. **Cancel** discards the draft. The new link appears at the end of the menu for this layout. Drag it into position, or nest it beneath another menu item. The sidebar supports two levels, and dividers cannot be parents.
 
-Reload the control panel and open the link to check its destination. Also test it with an account that receives this layout. Manual links aren't automatically hidden based on Craft's native menu permissions, and adding a link doesn't grant access to its destination.
+Reload the control panel and open the link to check its destination. Also test it with an account that receives this layout. Manual links aren't automatically hidden based on Craft's native menu permissions, and adding a link doesn't grant access to its destination. A manual link nested under an item someone can't access appears at the top level for them. To keep a link from a group, use a [separate layout](/feature-tour/layouts) for that group.
 
 <span id="urls"></span>
 
