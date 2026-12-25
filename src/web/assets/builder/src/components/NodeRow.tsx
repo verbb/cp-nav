@@ -107,7 +107,7 @@ export function NodeRow({
       <div
         role="cell"
         className="flex min-h-9 min-w-0 items-center gap-1.5 overflow-hidden py-1 pr-3"
-        style={{ paddingLeft: paddingLeft + 12 }}
+        style={{ paddingInlineStart: paddingLeft + 12 }}
       >
         <span className="relative inline-flex w-3 shrink-0 justify-center">
           {node.hasDescendants ? (

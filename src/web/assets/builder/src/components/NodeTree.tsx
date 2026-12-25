@@ -245,7 +245,7 @@ export function NodeTree() {
           role="rowgroup"
           className={nodeTreeGridClass(
             showTypeColumn,
-            'bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500',
+            'bg-gray-50 text-start text-xs uppercase tracking-wide text-gray-500',
           )}
         >
           <div role="columnheader" className="px-2 py-2.5 text-center font-medium normal-case">

@@ -24,6 +24,7 @@
 - Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
 - Fixed sidebar dividers taking keyboard focus.
+- Fixed nested menu items not being indented in the builder for right-to-left languages.
 
 ## 6.0.7 - 2026-12-19
 
