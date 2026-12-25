@@ -28,6 +28,32 @@ it('duplicates all customization values metadata and acknowledgements independen
     expect($service->getCustomizationForLayout($source->uid))->toEqual($nodes);
 });
 
+it('keeps a new link and divider last when more menu items appear later', function(string $type) {
+    $count = 2;
+    $this->fixtureProvider(function($event) use (&$count) {
+        // Ahead of Craft's last items, where Globals, Categories and most plugins are added.
+        foreach (range(1, $count) as $i) {
+            array_splice($event->navItems, 1, 0, [['label' => "Provider {$i}", 'url' => "fixture-provider-{$i}"]]);
+        }
+    });
+    $layout = $this->fixtureLayout();
+    $created = CpNav::$plugin->getNavBuilderApi()->createNode($layout->id, ['type' => $type, 'currLabel' => 'Last', 'url' => 'dashboard']);
+    expect($created)->not->toBeNull();
+    $order = fn(): array => array_values(array_map(
+        fn($item) => $item->nodeKey,
+        array_filter(CpNav::$plugin->getNavBuilder()->getLayoutNavItemsForLayout($layout->id), fn($item) => !$item->getParent()),
+    ));
+    $before = $order();
+    expect(end($before))->toBe($created['key']);
+
+    $count = 7;
+    CpNav::$plugin->getNavSources()->invalidate();
+    $after = $order();
+    expect($after)->toHaveCount(count($before) + 5);
+    expect(end($after))->toBe($created['key']);
+    expect(array_values(array_intersect($after, $before)))->toBe($before);
+})->with(['manual', 'divider']);
+
 it('keeps the menu order when untouched items are renamed or hidden one after another', function() {
     $this->fixtureProvider(function($event) {
         foreach (range(1, 8) as $i) {

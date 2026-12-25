@@ -409,6 +409,9 @@ class NavBuilderService extends Component
         // Overlay is often empty/sparse; registry defaults use defaultOrder*10 (Dashboard=10),
         // so overlay maxSort=0 → sort=10 put new manuals in the second slot (tie with Dashboard).
         $maxSort = $this->_maxTopLevelResolvedSort($layout, $overlay);
+        // Unsaved items are numbered again on every load. Store their current order, or later
+        // Craft and plugin items push them past the new item.
+        $this->_saveTopLevelOrder($layout, $overlay);
 
         CpNav::$plugin->getNavCustomization()->saveNode(
             $layout->uid,
@@ -660,6 +663,41 @@ class NavBuilderService extends Component
         if ($updated !== $overlay) {
             CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $updated);
         }
+    }
+
+    private function _saveTopLevelOrder(Layout $layout, array $overlay): void
+    {
+        $resolved = CpNav::$plugin->getNavResolver()->resolve(
+            CpNav::$plugin->getNavSources()->getTree(),
+            $overlay,
+            $layout->uid,
+            applyEvents: false,
+        );
+        $updated = $overlay;
+
+        foreach ($resolved as $node) {
+            $saved = $overlay[$node->key] ?? null;
+
+            // An item shown at the top level for now keeps its saved place under its parent.
+            if ($node->parentKey !== null || $saved?->sort === $node->sort || ($saved->parent ?? '') !== '') {
+                continue;
+            }
+
+            $updated[$node->key] = new CustomizationNode(
+                key: $node->key,
+                enabled: $saved->enabled ?? true,
+                sort: $node->sort,
+                parent: $saved?->parent,
+                label: $saved?->label,
+                type: $saved?->type,
+                url: $saved?->url,
+                icon: $saved?->icon,
+                customIcon: $saved?->customIcon,
+                newWindow: $saved->newWindow ?? false,
+            );
+        }
+
+        CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $updated);
     }
 
     private function _defaultCustomizationNode(string $key, LayoutNavItem $navigation): CustomizationNode
