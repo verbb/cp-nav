@@ -7,7 +7,7 @@ Replace implementation-oriented labels with terms editors recognise, move import
 - Arrange Craft, plugin, module, and custom items into a useful sequence.
 - Use the terminology that makes sense to the people editing the site.
 - Remove permitted but unnecessary destinations from a layout.
-- Group related destinations and control how child items expand.
+- Group related destinations by nesting items under a parent.
 - Add internal pages, external resources, dividers, and recognisable icons.
 - Give different user groups a navigation designed for their work.
 - Deploy layouts and customisations with the rest of the project while keeping live Craft and plugin navigation as the source of truth.
