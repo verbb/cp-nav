@@ -115,3 +115,27 @@ it('does not store a menu built from the console', function() {
     $inConsole = true;
     expect($keys())->toContain('craft:quality-reports');
 });
+
+it('builds the catalog when a provider reads a cookie or the CSRF token', function() {
+    $this->fixtureProvider(function(RegisterCpNavItemsEvent $event) {
+        $request = Craft::$app->getRequest();
+        $team = $request->getCookies()->getValue('team', 'all');
+        $event->navItems[] = ['label' => "Reports {$team}", 'url' => 'quality-reports'];
+
+        if ($request->getCsrfToken() !== '') {
+            $event->navItems[] = ['label' => 'Sign off', 'url' => 'quality-sign-off'];
+        }
+    });
+
+    // Tests run in the console, which has its own kind of response.
+    expect(array_column((new NavSourceBuilder())->build(), 'key'))->toContain('craft:quality-reports', 'craft:quality-sign-off');
+
+    $previous = Craft::$app->getResponse();
+    $this->onCleanup(fn() => Craft::$app->set('response', $previous));
+    $response = new craft\web\Response();
+    Craft::$app->set('response', $response);
+    (new NavSourceBuilder())->build();
+
+    expect(Craft::$app->getResponse())->toBe($response);
+    expect($response->getCookies()->getCount())->toBe(0);
+});

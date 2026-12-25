@@ -4,6 +4,7 @@ namespace verbb\cpnav\nav\sources;
 use Craft;
 use craft\elements\User;
 use craft\events\RegisterCpNavItemsEvent;
+use craft\helpers\App;
 use craft\web\twig\variables\Cp;
 
 use yii\base\Event;
@@ -38,6 +39,7 @@ final class NavSourceBuilder
     {
         $previousIdentity = Craft::$app->getUser()->getIdentity();
         $previousRequest = Craft::$app->getRequest();
+        $previousResponse = Craft::$app->getResponse();
 
         self::$_capturing = true;
 
@@ -59,6 +61,7 @@ final class NavSourceBuilder
             self::$_capturing = false;
             Craft::$app->getUser()->setIdentity($previousIdentity);
             Craft::$app->set('request', $previousRequest);
+            Craft::$app->set('response', $previousResponse);
             Craft::$app->getGlobals()->reset();
         }
     }
@@ -174,9 +177,14 @@ final class NavSourceBuilder
 
     private function _activateCpWebRequest(): void
     {
-        Craft::$app->set('request', Craft::createObject(\craft\web\Request::class));
-        Craft::$app->getRequest()->setIsCpRequest(true);
-        Craft::$app->getRequest()->setPathInfo('dashboard');
+        // Configure this as Craft does, so handlers that read cookies or the CSRF token work.
+        $request = Craft::createObject(App::webRequestConfig());
+        $request->csrfCookie = Craft::cookieConfig([], $request);
+        $request->setIsCpRequest(true);
+        $request->setPathInfo('dashboard');
+        Craft::$app->set('request', $request);
+        // Handlers can set cookies, which must not replace the ones sent with the page.
+        Craft::$app->set('response', Craft::createObject(App::webResponseConfig()));
     }
 
     private function _ensureAdminIdentity(): void
