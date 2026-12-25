@@ -165,8 +165,8 @@ final class NavRenderer extends Component
 
         $registry = $registryIndex[$resolved->key] ?? null;
         // User-uploaded SVG overrides any Craft/plugin icon (font or path).
-        $customIconPath = $this->_customIconPath($resolved->customIcon);
-        $icon = $customIconPath ?: $this->_resolvedIcon($resolved->icon, $registry?->icon, $registry !== null);
+        $customIcon = $this->_customIconSvg($resolved->customIcon);
+        $icon = $customIcon ?: $this->_resolvedIcon($resolved->icon, $registry?->icon, $registry !== null);
         // Providers can link outside the control panel with a root-relative URL, which Craft outputs as is.
         $isRootRelative = $registry && $resolved->url === $registry->defaultUrl && str_starts_with($resolved->url, '/');
         // Manual items from before v6 can have no URL, and act as headings.
@@ -228,7 +228,7 @@ final class NavRenderer extends Component
         }
 
         if ($icon) {
-            $this->_applyIcon($item, $icon, (bool)$customIconPath);
+            $this->_applyIcon($item, $icon, (bool)$customIcon);
         }
 
         // Craft `external` → target=_blank + sidebar icon. Driven only by resolved newWindow
@@ -402,11 +402,16 @@ final class NavRenderer extends Component
     }
 
     /**
-     * Resolve a stored relative SVG path under the plugin icons folder.
+     * The contents of a stored SVG under the plugin icons folder. Craft makes the IDs in SVG contents
+     * unique, but not in a file it's given the path to, and icons often share IDs such as `a`.
      */
-    private function _customIconPath(?string $customIcon): ?string
+    private function _customIconSvg(?string $customIcon): ?string
     {
-        return CustomIcon::resolveSvgSource($customIcon);
+        $path = CustomIcon::resolveSvgSource($customIcon);
+        $svg = $path ? file_get_contents($path) : null;
+
+        // Without a tag, Craft would treat the contents as a path.
+        return $svg && stripos($svg, '<svg') !== false ? $svg : null;
     }
 
     /**

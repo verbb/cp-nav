@@ -108,7 +108,8 @@ describe('NavRenderer', function() {
         ];
 
         $fallbackItems = (new NavRenderer())->toCraftNavItems($registryTree, $customOverride);
-        expect($fallbackItems[0]['icon'] ?? null)->toBe(realpath($dir . '/brand/mark.svg'));
+        // Craft only makes the IDs in an icon unique when it's given the contents.
+        expect($fallbackItems[0]['icon'] ?? null)->toBe(file_get_contents($dir . '/brand/mark.svg'));
         expect($fallbackItems[0])->not->toHaveKey('fontIcon');
         $cleared = new ResolvedNavNode('craft:dashboard', 'Home', 'dashboard', 10, null, 'craft', true);
         expect((new NavRenderer())->toCraftNavItems($registryTree, [$cleared])[0]['icon'])->toBe('gauge');
