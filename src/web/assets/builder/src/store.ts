@@ -86,6 +86,8 @@ export const useBuilderStore = create<BuilderStore>((set, get) => {
   // Monotonic counters so a slow response cannot overwrite a newer user intent (ASTRA-13).
   let treeEpoch = 0;
   const toggleGeneration: Record<string, number> = {};
+  // The last saved value of each row with a toggle in progress.
+  const savedToggles: Record<string, boolean> = {};
   const pendingReorders = new Map<number, number>();
   const pendingResets = new Map<number, number>();
   // Node-set writes are exclusive: their response must reconcile before structural controls unlock.
@@ -344,6 +346,7 @@ export const useBuilderStore = create<BuilderStore>((set, get) => {
       const toggleKey = `${layoutId}:${key}`;
       const gen = (toggleGeneration[toggleKey] ?? 0) + 1;
       toggleGeneration[toggleKey] = gen;
+      savedToggles[toggleKey] ??= nodes.find((node) => node.key === key)?.enabled ?? enabled;
 
       // Optimistic — don’t wait on the network, and don’t toast. Craft’s
       // `#notifications` is a fixed hit layer over the Show column, so a notice
@@ -354,6 +357,7 @@ export const useBuilderStore = create<BuilderStore>((set, get) => {
 
       try {
         const res = await updateNodeApi(layoutId, key, { enabled });
+        savedToggles[toggleKey] = enabled;
 
         // A newer toggle for this row (or layout switch) wins — ignore this response.
         if (toggleGeneration[toggleKey] !== gen || get().layoutId !== layoutId) {
@@ -390,8 +394,15 @@ export const useBuilderStore = create<BuilderStore>((set, get) => {
       } catch (error) {
         displayError(error);
         if (toggleGeneration[toggleKey] === gen && get().layoutId === layoutId) {
-          // The previous optimistic value may itself have failed to save.
+          // The previous optimistic value may itself have failed to save. Show the last saved value
+          // now, because a connection problem can stop the refresh as well.
+          const saved = savedToggles[toggleKey];
+          set({ nodes: get().nodes.map((node) => (node.key === key ? { ...node, enabled: saved } : node)) });
           await get().refresh();
+        }
+      } finally {
+        if (toggleGeneration[toggleKey] === gen) {
+          delete savedToggles[toggleKey];
         }
       }
     },

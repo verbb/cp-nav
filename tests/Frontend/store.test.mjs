@@ -184,6 +184,32 @@ test('failed toggles reload saved state instead of rolling back to a failed opti
     assert.equal(store.getState().nodes[0].enabled, tree().nodes[0].enabled);
 });
 
+test('failed toggles return to the last saved value when the refresh fails too', async t => {
+    const { store, fail } = await fixture(t);
+    const { enabled } = store.getState().nodes[0];
+    const first = store.getState().toggleEnabled('craft:dashboard', !enabled);
+    const second = store.getState().toggleEnabled('craft:dashboard', enabled);
+    const third = store.getState().toggleEnabled('craft:dashboard', !enabled);
+    await fail();
+    await fail();
+    await fail();
+    await fail();
+    await Promise.all([first, second, third]);
+    assert.equal(store.getState().nodes[0].enabled, enabled);
+});
+
+test('a failed toggle returns to an earlier toggle that was saved', async t => {
+    const { store, succeed, fail } = await fixture(t);
+    const { enabled } = store.getState().nodes[0];
+    const first = store.getState().toggleEnabled('craft:dashboard', !enabled);
+    const second = store.getState().toggleEnabled('craft:dashboard', enabled);
+    await succeed();
+    await fail();
+    await fail();
+    await Promise.all([first, second]);
+    assert.equal(store.getState().nodes[0].enabled, !enabled);
+});
+
 test('failure from a previous layout cannot roll back or refresh the new layout', async t => {
     const { store, pending, fail } = await fixture(t);
     const first = store.getState().toggleEnabled('craft:dashboard', false);
