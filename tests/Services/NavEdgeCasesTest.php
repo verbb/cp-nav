@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use craft\helpers\Cp;
+use craft\models\Site;
 use Tests\Support\AdminUser;
 use Tests\Support\CpRequestContext;
 use verbb\cpnav\CpNav;

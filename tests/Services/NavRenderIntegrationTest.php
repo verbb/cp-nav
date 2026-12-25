@@ -3,6 +3,7 @@
 use craft\events\RegisterCpNavItemsEvent;
 use verbb\cpnav\CpNav;
 use verbb\cpnav\nav\customization\CustomizationNode;
+use verbb\cpnav\nav\resolve\ResolvedNavNode;
 
 it('renders exact customization order visibility children and live badges from a warm catalog', function() {
     $layout = $this->fixtureLayout();

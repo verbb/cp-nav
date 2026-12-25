@@ -2,10 +2,14 @@
 
 use craft\events\RegisterCpNavItemsEvent;
 use craft\services\Plugins;
+use Tests\Support\CpRequestContext;
 use verbb\cpnav\CpNav;
 use verbb\cpnav\nav\sources\NavSourceBuilder;
 use verbb\cpnav\nav\sources\NavSources;
 use yii\base\Event;
+
+// Only menus built for control panel requests are stored.
+beforeEach(fn() => CpRequestContext::activate());
 
 it('reuses both request and shared caches without losing provider metadata', function() {
     $calls = 0;

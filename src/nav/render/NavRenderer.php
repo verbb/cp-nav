@@ -12,9 +12,10 @@ use Craft;
 use craft\events\RegisterCpNavItemsEvent;
 use craft\helpers\App;
 use craft\helpers\StringHelper;
-use craft\services\Plugins;
+use craft\web\Application as WebApplication;
 use craft\web\twig\variables\Cp;
 
+use yii\base\Application;
 use yii\base\Component;
 use yii\base\Event;
 
@@ -27,13 +28,15 @@ final class NavRenderer extends Component
     // =========================================================================
 
     /**
-     * Register after all plugins load so our handler runs after other nav modifiers.
+     * Register once Craft has initialized, so our handler runs after other nav modifiers.
+     * Handlers for the base class run after `Craft::$app->onInit()` callbacks and handlers for
+     * Craft's own application classes, where plugins and modules commonly attach theirs.
      */
     public function register(): void
     {
         Event::on(
-            Plugins::class,
-            Plugins::EVENT_AFTER_LOAD_PLUGINS,
+            Application::class,
+            WebApplication::EVENT_INIT,
             fn() => Event::on(
                 Cp::class,
                 Cp::EVENT_REGISTER_CP_NAV_ITEMS,
@@ -93,6 +96,7 @@ final class NavRenderer extends Component
         foreach ($byParent as &$siblings) {
             usort($siblings, fn(ResolvedNavNode $a, ResolvedNavNode $b) => $a->sort <=> $b->sort ?: strcmp($a->key, $b->key));
         }
+
         unset($siblings);
 
         return $this->_buildLevel($byParent, '', $registryIndex, $badgeCounts);
