@@ -29,3 +29,21 @@ test('retains Users selection on account pages after nesting Users under another
     await action(page, 'layout/delete', { id: layout.id });
   }
 });
+
+test('keeps selecting a moved item when another link has a mistyped address', async ({ page }) => {
+  await login(page);
+  const { layout } = await action(page, 'layout/new', { name: 'Mistyped address fixture' });
+  try {
+    await action(page, 'api/reparent-node', { layoutId: layout.id, key: 'craft:users', parentKey: 'craft:dashboard' });
+    await action(page, 'api/create-node', { layoutId: layout.id, data: { type: 'manual', currLabel: 'Mistyped', url: 'https://' } });
+    await page.goto(`/admin/users?layoutId=${layout.id}`);
+    await expect(page.locator('#nav').getByText('Mistyped', { exact: true })).toBeVisible();
+    const users = page.locator('#nav-dashboard-subnav a').filter({ hasText: 'Users' });
+    const url = new URL(await users.getAttribute('href'));
+    url.searchParams.set('layoutId', layout.id);
+    await page.goto(url.href);
+    await expect(users).toHaveAttribute('aria-current', 'page');
+  } finally {
+    await action(page, 'layout/delete', { id: layout.id });
+  }
+});

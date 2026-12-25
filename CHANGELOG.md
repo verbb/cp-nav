@@ -22,6 +22,7 @@
 - Fixed moved menu items not being highlighted on multi-site installs when the address has no `site` parameter.
 - Fixed nested menu items not being marked as the current page in the sidebar.
 - Fixed moved menu items not being highlighted on sites with a custom `pathParam`.
+- Fixed moved menu items not being highlighted when another item’s URL was invalid.
 - Fixed the wrong submenu item being highlighted when a nested item shares its name with one of the parent’s own.
 - Fixed upgrading from v5 losing changes to some plugin submenu items, and to menu items that modules add under a plugin’s URL.
 - Fixed menu items without a URL linking to the Dashboard after upgrading from v4 or v5.

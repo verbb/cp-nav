@@ -63,10 +63,11 @@ Craft.CpNav.decorateNav = function($nav) {
     let selected = null;
     let longestPath = -1;
     $nav.find('a[href]').each(function() {
-        const url = new URL(this.href, current);
-        if (url.origin !== current.origin || this.target === '_blank' || this.getAttribute('href').startsWith('#')) {
+        // An address the browser can't parse, such as `https://`, has an empty origin.
+        if (this.origin !== current.origin || this.target === '_blank' || this.getAttribute('href').startsWith('#')) {
             return;
         }
+        const url = new URL(this.href);
         const path = routePath(url);
         if (!path || !currentPaths.some((currentPath) => currentPath === path || currentPath.startsWith(path + '/'))) {
             return;
