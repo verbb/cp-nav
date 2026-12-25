@@ -71,3 +71,21 @@ it('restores identity request and capture state when a provider throws', functio
     expect(Craft::$app->getRequest())->toBe($request);
     expect(NavSourceBuilder::isCapturing())->toBeFalse();
 });
+
+it('builds the full catalog when an editor without global set access loads the first page', function() {
+    $set = new craft\elements\GlobalSet(['name' => 'Fixture company', 'handle' => 'fixtureCompany' . random_int(1000, 9999)]);
+    $set->setFieldLayout(new craft\models\FieldLayout(['type' => craft\elements\GlobalSet::class]));
+    expect(Craft::$app->getGlobals()->saveSet($set))->toBeTrue();
+    $this->onCleanup(fn() => Craft::$app->getGlobals()->deleteSet($set));
+
+    $sources = CpNav::$plugin->getNavSources();
+    $editor = $this->fixtureEditor();
+    Craft::$app->getUser()->setIdentity($editor);
+    Craft::$app->getGlobals()->reset();
+    // Craft checks access while it builds the editor's own menu.
+    expect(Craft::$app->getGlobals()->getEditableSets())->toBe([]);
+    $sources->invalidate();
+
+    expect(array_column($sources->getTree(), 'key'))->toContain('craft:globals');
+    expect(Craft::$app->getGlobals()->getEditableSets())->toBe([]);
+});

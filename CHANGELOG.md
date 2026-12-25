@@ -7,6 +7,7 @@
 - Fixed reordering failing, and submenu links going missing, when a nested menu item later gained its own submenu.
 - Fixed nested menu items disappearing for users who can’t access the parent item. They now appear at the top level for those users, so check any items nested under Settings or Utilities.
 - Fixed renaming or hiding a menu item sometimes moving another item.
+- Fixed Globals sometimes missing from the builder after caches are cleared.
 
 ## 6.0.7 - 2026-12-19
 

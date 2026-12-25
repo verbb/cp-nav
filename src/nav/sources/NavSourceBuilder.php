@@ -49,6 +49,8 @@ final class NavSourceBuilder
             }
 
             $this->_activateCpWebRequest();
+            // Craft remembers the editable sets of whoever was signed in when it first checked.
+            Craft::$app->getGlobals()->reset();
 
             $navItems = $this->_captureNavItems();
 
@@ -57,6 +59,7 @@ final class NavSourceBuilder
             self::$_capturing = false;
             Craft::$app->getUser()->setIdentity($previousIdentity);
             Craft::$app->set('request', $previousRequest);
+            Craft::$app->getGlobals()->reset();
         }
     }
 
