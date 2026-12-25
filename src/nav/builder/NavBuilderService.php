@@ -42,6 +42,7 @@ class NavBuilderService extends Component
                 if ($match !== null) {
                     return null;
                 }
+
                 $match = $navigation;
             }
         }
@@ -189,7 +190,8 @@ class NavBuilderService extends Component
 
             $updated[$navigation->nodeKey] = new CustomizationNode(
                 key: $existing->key,
-                enabled: $existing->enabled,
+                // An item hidden with its former parent stays hidden once this saves it at the top level.
+                enabled: (bool)$navigation->enabled,
                 sort: ((int)$sort + 1) * 10,
                 parent: $parentKey,
                 label: $existing->label,
@@ -273,6 +275,7 @@ class NavBuilderService extends Component
             foreach ($nodes as $i => $node) {
                 if (($node['key'] ?? null) === $parentKey) {
                     $parentIndex = $i;
+
                     break;
                 }
             }
@@ -299,6 +302,7 @@ class NavBuilderService extends Component
                 foreach ($nodes as $node) {
                     if (($node['key'] ?? null) === $parentKey) {
                         $nodes[$index]['parentId'] = (int)($node['builderId'] ?? 0);
+
                         break;
                     }
                 }

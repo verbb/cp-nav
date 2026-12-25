@@ -8,7 +8,7 @@ Use the navigation builder to put frequently used tools within easy reach and gi
 
 For example, if your team calls its content “Articles”, click the **Entries** label, enter `Articles`, and click **Save**. Choose **Cancel** if you want to leave the name unchanged. You can also open the editor from the row's **Actions → Edit** menu.
 
-Drag the row into its new position. You can place an item beneath another item using the indent action where available, and bring it back to the top level with outdent. The sidebar supports two levels: a top-level item and its children. Dividers cannot contain children.
+Drag the row into its new position. You can place an item beneath another item using the indent action where available, and bring it back to the top level with outdent. The sidebar supports two levels: a top-level item and its children. Dividers cannot contain children. If a nested item later gains its own submenu, such as after a plugin update, it's shown at the top level for as long as it has one. It stays hidden if the item it was nested under is hidden.
 
 A saved label takes precedence over the name supplied by Craft or the plugin. Craft and plugin items keep their live URLs. Renaming Entries still takes you to Entries. You cannot change those items' URLs in the builder; create a [manual item](/feature-tour/manual-items) when you need a different destination.
 

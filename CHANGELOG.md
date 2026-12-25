@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed menu items added by plugins and modules during `onInit()` ignoring saved names, positions and visibility. ([#143](https://github.com/verbb/cp-nav/issues/143))
+- Fixed reordering failing, and submenu links going missing, when a nested menu item later gained its own submenu.
 
 ## 6.0.7 - 2026-12-19
 

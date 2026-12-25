@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Tests\Support\AdminUser;
 use Tests\Support\CpRequestContext;
 use verbb\cpnav\CpNav;
+use verbb\cpnav\nav\builder\NavTreeReparent;
 use verbb\cpnav\nav\customization\CustomizationNode;
 use verbb\cpnav\nav\resolve\NavResolver;
 use verbb\cpnav\nav\sources\NavNode;
@@ -203,4 +204,55 @@ it('keeps equal-order peers separate from insertion anchors and follows shifted 
     expect(array_map(fn($node) => [$node->key, $node->sort], $roots))->toBe([
         ['craft:a', 10], ['craft:b', 15], ['craft:d', 18], ['craft:e', 21],
     ]);
+});
+
+it('shows a nested item at the top level while its provider gives it submenu items', function() {
+    $tree = fn(array $children) => [
+        new NavNode('craft:entries', 'craft', 'Entries', 'content/entries', 'newspaper', 1, null),
+        new NavNode('craft:assets', 'craft', 'Assets', 'assets', 'image', 2, null),
+        new NavNode('craft:reports', 'craft', 'Reports', 'reports', 'gauge', 3, null, $children),
+    ];
+    $overlay = [
+        'craft:entries' => new CustomizationNode('craft:entries', sort: 10, parent: ''),
+        'craft:reports' => new CustomizationNode('craft:reports', sort: 20, parent: 'craft:entries'),
+        'craft:assets' => new CustomizationNode('craft:assets', sort: 30, parent: ''),
+    ];
+    $resolver = CpNav::$plugin->getNavResolver();
+    $parents = fn(array $nodes) => array_column($resolver->resolve($nodes, $overlay), 'parentKey', 'key');
+
+    expect($parents($tree([]))['craft:reports'])->toBe('craft:entries');
+
+    $sales = new NavNode('craft:reports/sales', 'craft', 'Sales', 'reports/sales', null, 1, 'craft:reports');
+    $resolved = $resolver->resolve($tree([$sales]), $overlay);
+    $byKey = array_column($resolved, 'parentKey', 'key');
+    expect($byKey['craft:reports'])->toBeNull();
+    expect($byKey['craft:reports/sales'])->toBe('craft:reports');
+    expect(array_values(array_filter(array_keys($byKey), fn($key) => $byKey[$key] === null)))
+        ->toBe(['craft:entries', 'craft:reports', 'craft:assets']);
+
+    $index = array_map(fn($node) => ['key' => $node->key, 'parentKey' => $node->parentKey], array_column($resolved, null, 'key'));
+    expect(NavTreeReparent::validateReorderItems([['key' => 'craft:assets', 'parentKey' => null]], $index))->toBe([]);
+});
+
+it('keeps the order and visibility of nested items that move to the top level', function() {
+    $child = fn(string $name) => [new NavNode("craft:{$name}/sub", 'craft', 'Sub', "{$name}/sub", null, 1, "craft:{$name}")];
+    $tree = [
+        new NavNode('craft:entries', 'craft', 'Entries', 'content/entries', null, 1, null),
+        new NavNode('craft:assets', 'craft', 'Assets', 'assets', null, 2, null),
+        new NavNode('craft:alpha', 'craft', 'Alpha', 'alpha', null, 3, null, $child('alpha')),
+        new NavNode('craft:zeta', 'craft', 'Zeta', 'zeta', null, 4, null, $child('zeta')),
+    ];
+    $overlay = fn(bool $enabled) => [
+        'craft:entries' => new CustomizationNode('craft:entries', $enabled, 10, ''),
+        'craft:zeta' => new CustomizationNode('craft:zeta', true, 20, 'craft:entries'),
+        'craft:alpha' => new CustomizationNode('craft:alpha', true, 30, 'craft:entries'),
+        'craft:assets' => new CustomizationNode('craft:assets', true, 11, ''),
+    ];
+    $roots = fn(bool $enabled) => array_column(array_filter(
+        CpNav::$plugin->getNavResolver()->resolve($tree, $overlay($enabled)),
+        fn($node) => $node->parentKey === null,
+    ), 'enabled', 'key');
+
+    expect($roots(true))->toBe(['craft:entries' => true, 'craft:zeta' => true, 'craft:alpha' => true, 'craft:assets' => true]);
+    expect($roots(false))->toBe(['craft:entries' => false, 'craft:zeta' => false, 'craft:alpha' => false, 'craft:assets' => true]);
 });

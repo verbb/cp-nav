@@ -67,6 +67,7 @@ class NavResolver extends Component
         $resolved = $this->_reparentOrphans($resolved);
         // Dividers are section breaks — always top-level (never nested under another item).
         $resolved = $this->_forceDividersTopLevel($resolved);
+        $resolved = $this->_promoteNestedParents($resolved);
         $resolved = $this->_sortTree($resolved);
 
         if ($applyEvents && $this->hasEventHandlers(self::EVENT_MODIFY_RESOLVED_NAV)) {
@@ -106,6 +107,7 @@ class NavResolver extends Component
         foreach ($byParent as &$siblings) {
             usort($siblings, fn(array $a, array $b): int => $a['defaultOrder'] <=> $b['defaultOrder']);
         }
+
         unset($siblings);
 
         // With no saved overrides there are no competing anchors to search for.
@@ -156,6 +158,7 @@ class NavResolver extends Component
 
                     if ($node && $node->resolvedParent($indexed['defaultParent']) === $parentKey) {
                         $nextKey = $indexed['key'];
+
                         break;
                     }
                 }
@@ -307,12 +310,14 @@ class NavResolver extends Component
         foreach ($resolved as $node) {
             if ($node->parentKey === null || isset($keys[$node->parentKey])) {
                 $out[] = $node;
+
                 continue;
             }
 
             // Parent missing from resolved tree — only customization-only nodes should float up.
             if (NodeKey::isCustomizationOnly($node->key)) {
                 $out[] = $node->withParentKey(null, true);
+
                 continue;
             }
 
@@ -329,6 +334,7 @@ class NavResolver extends Component
         foreach ($resolved as $node) {
             if (NodeKey::isDivider($node->key) && $node->parentKey !== null) {
                 $out[] = $node->withParentKey(null, false);
+
                 continue;
             }
 
@@ -336,6 +342,59 @@ class NavResolver extends Component
         }
 
         return $out;
+    }
+
+    /**
+     * The sidebar has two levels. A nested item can gain submenu items later, such as after a plugin
+     * update, so show it at the top level, after its saved parent, for as long as it has them.
+     */
+    private function _promoteNestedParents(array $resolved): array
+    {
+        $byKey = array_column($resolved, null, 'key');
+        $hasChildren = array_flip(array_filter(array_column($resolved, 'parentKey')));
+        $roots = [];
+        $others = [];
+        $promoted = false;
+
+        foreach ($resolved as $node) {
+            if ($node->parentKey !== null && !isset($hasChildren[$node->key])) {
+                $others[] = $node;
+
+                continue;
+            }
+
+            $parent = $node->parentKey === null ? null : $byKey[$node->parentKey];
+            $promoted = $promoted || $parent !== null;
+            // The parent's place first, then the item's own place beneath it.
+            $roots[] = [$parent->sort ?? $node->sort, $parent->key ?? $node->key, $parent ? 1 : 0, $node->sort, $node->key, $parent];
+        }
+
+        if (!$promoted) {
+            return $resolved;
+        }
+
+        usort($roots, fn(array $a, array $b): int => array_slice($a, 0, 5) <=> array_slice($b, 0, 5));
+
+        foreach ($roots as $index => [, , , , $key, $parent]) {
+            $node = $byKey[$key];
+
+            $others[] = new ResolvedNavNode(
+                key: $key,
+                label: $node->label,
+                url: $node->url,
+                sort: ($index + 1) * 10,
+                parentKey: null,
+                source: $node->source,
+                // Hiding a parent hides the items nested beneath it.
+                enabled: $node->enabled && ($parent->enabled ?? true),
+                icon: $node->icon,
+                customIcon: $node->customIcon,
+                newWindow: $node->newWindow,
+                isOrphan: $node->isOrphan,
+            );
+        }
+
+        return $others;
     }
 
     private function _indexRegistry(array $registryTree): array
