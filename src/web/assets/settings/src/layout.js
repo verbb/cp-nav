@@ -139,7 +139,7 @@ $(document).on('click', 'tr.layout-item .duplicate', function(e) {
 
             if ($('#layoutItems .move').length) {
                 moveCell = '<td class="thin layout-sort-cell">' +
-                    '<button type="button" class="move icon layout-control" aria-label="' + Craft.t('app', 'Reorder') + '" title="' + Craft.t('cp-nav', 'Reorder (Up/Down arrow keys)') + '"></button>' +
+                    '<button type="button" class="move icon layout-control" aria-label="' + Craft.t('app', 'Reorder') + '" title="' + Craft.escapeHtml(Craft.t('cp-nav', 'Reorder (Up/Down arrow keys)')).replace(/"/g, '&quot;') + '"></button>' +
                     '</td>';
             }
 
@@ -422,7 +422,7 @@ Craft.CpNav.CreateLayoutItem = Garnish.Base.extend({
                         '<button type="button" class="edit-layout"><strong>' + Craft.escapeHtml(newLayout.name) + '</strong></button>' +
                     '</td>' +
                     '<td class="thin layout-sort-cell">' +
-                        '<button type="button" class="move icon layout-control" aria-label="' + Craft.t('app', 'Reorder') + '" title="' + Craft.t('cp-nav', 'Reorder (Up/Down arrow keys)') + '"></button>' +
+                        '<button type="button" class="move icon layout-control" aria-label="' + Craft.t('app', 'Reorder') + '" title="' + Craft.escapeHtml(Craft.t('cp-nav', 'Reorder (Up/Down arrow keys)')).replace(/"/g, '&quot;') + '"></button>' +
                     '</td>' +
                     '<td class="thin layout-actions-cell"><div class="layout-actions">' +
                         '<button type="button" class="duplicate icon layout-control" data-icon="files" title="' + Craft.escapeHtml(Craft.t('app', 'Duplicate')) + '" aria-label="' + Craft.escapeHtml(Craft.t('app', 'Duplicate')) + '"></button>' +

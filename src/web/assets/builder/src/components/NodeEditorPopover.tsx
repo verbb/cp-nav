@@ -12,6 +12,7 @@ import { useBuilderStore } from '../store';
 import { t } from '../api';
 import type { CustomIconPreview } from '../types';
 import { cn } from '../utils/cn';
+import { getCraft } from '../utils/cp';
 import { type PkOpenChangeEvent } from '../utils/pluginKitEvents';
 import {
   emptyCreateForm,
@@ -591,10 +592,10 @@ export function NodeEditorPopover() {
               returnFocusRef.current = true;
               closeEditor();
             }}>
-              {t('Cancel')}
+              {getCraft().t('app', 'Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={saving} disabled={saving}>
-              {t('Save')}
+              {getCraft().t('app', 'Save')}
             </Button>
           </div>
 
