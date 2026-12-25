@@ -201,7 +201,8 @@ final class NavRenderer extends Component
             $linkAttributes['href'] = is_string($href) && ManualUrl::isAllowed($href) ? $href : false;
         }
 
-        if ($registry?->ariaLabel !== null) {
+        // A renamed item uses its new name for screen readers too.
+        if ($registry?->ariaLabel !== null && $resolved->label === $registry->defaultLabel) {
             $item['ariaLabel'] = $registry->ariaLabel;
         }
 

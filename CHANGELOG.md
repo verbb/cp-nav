@@ -29,6 +29,7 @@
 - Fixed layouts being lost when installing the plugin on a project that already has it in Project Config.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
 - Fixed sidebar dividers taking keyboard focus.
+- Fixed renamed items keeping their original name for screen readers.
 - Fixed nested menu items not being indented in the builder for right-to-left languages.
 - Fixed the **Show** switch keeping an unsaved change when the connection drops.
 - Fixed custom icons disappearing when another icon uses the same internal IDs.

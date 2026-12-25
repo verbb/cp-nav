@@ -88,6 +88,14 @@ it('uses live provider link metadata without sharing administrator attributes', 
     expect($event->navItems[0]['ariaLabel'])->toBe('Action for ' . $editor->id);
     expect($event->navItems[0]['subnav']['launch']['ariaLabel'])->toBe('Launch for ' . $editor->id);
     expect($event->navItems[0]['subnav']['launch']['linkAttributes']['href'])->toBeFalse();
+
+    $layout = CpNav::$plugin->getLayouts()->getDefaultLayout();
+    CpNav::$plugin->getNavCustomization()->saveNode($layout->uid, new CustomizationNode('craft:audit-action', true, 10, '', 'Renamed'));
+    $provider($event);
+    CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
+    expect($event->navItems[0]['label'])->toBe('Renamed');
+    expect($event->navItems[0])->not->toHaveKey('ariaLabel');
+    expect($event->navItems[0]['subnav']['launch']['ariaLabel'])->toBe('Launch for ' . $editor->id);
 });
 
 it('blocks unsafe provider hrefs and lets a saved URL override a provider href', function() {
