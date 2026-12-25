@@ -379,7 +379,7 @@ final class NavSourceBuilder
             $order++;
             $relativeUrl = $this->_normalizeRelativeUrl(
                 (string)($subItem['url'] ?? ''),
-                $parentRelativeUrl . '/' . $handle,
+                trim($parentRelativeUrl . '/' . $handle, '/'),
             );
             $key = $subItem[self::ITEM_KEY];
 
@@ -416,8 +416,8 @@ final class NavSourceBuilder
 
     private function _normalizeRelativeUrl(string $url, ?string $fallback = null): string
     {
-        // Only CP paths may lose surrounding slashes; external URLs retain their destination exactly.
-        if (str_starts_with($url, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $url)) {
+        // Only CP paths may lose surrounding slashes; external and root-relative URLs retain their destination exactly.
+        if (str_starts_with($url, '/') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $url)) {
             return $url;
         }
 

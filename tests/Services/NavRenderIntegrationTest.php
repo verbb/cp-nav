@@ -81,6 +81,24 @@ it('gives links that share a URL their own IDs', function() {
     expect($ids)->toBe(['nav-manual-one', 'nav-manual-two']);
 });
 
+it('keeps root-relative provider URLs', function() {
+    $layout = $this->fixtureLayout();
+    Craft::$app->getRequest()->setQueryParams(['layoutId' => $layout->id]);
+    $items = fn(): array => [
+        ['label' => 'Dashboard', 'url' => 'dashboard'],
+        ['label' => 'Shop', 'url' => '/shop?x=1#top', 'subnav' => [
+            'child' => ['label' => 'Child', 'url' => '/shop/child'],
+            'fallback' => ['label' => 'Fallback', 'url' => ''],
+        ]],
+        ['label' => 'Entries', 'url' => 'entries/'],
+    ];
+    $this->fixtureProvider(fn($event) => $event->navItems = $items());
+    $event = new RegisterCpNavItemsEvent(['navItems' => $items()]);
+    CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
+    expect(array_column($event->navItems, 'url'))->toBe(['dashboard', '/shop?x=1#top', 'entries']);
+    expect($event->navItems[1]['subnav']['child']['url'])->toBe('/shop/child');
+});
+
 it('renders manual items without a URL as headings', function() {
     $nodes = [
         new ResolvedNavNode('manual:heading', 'Content', '', 10, null, 'manual', true),
