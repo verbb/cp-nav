@@ -89,3 +89,29 @@ it('builds the full catalog when an editor without global set access loads the f
     expect(array_column($sources->getTree(), 'key'))->toContain('craft:globals');
     expect(Craft::$app->getGlobals()->getEditableSets())->toBe([]);
 });
+
+it('does not store a menu built from the console', function() {
+    $inConsole = false;
+    $this->fixtureProvider(function(RegisterCpNavItemsEvent $event) use (&$inConsole) {
+        // A module that registers its item for control panel requests only.
+        if (!$inConsole) {
+            $event->navItems[] = ['label' => 'Reports', 'url' => 'quality-reports'];
+        }
+    });
+    $keys = fn(): array => array_map(fn($node) => $node->key, (new NavSources())->getTree());
+    $request = Craft::$app->getRequest();
+    $this->onCleanup(fn() => Craft::$app->set('request', $request));
+
+    Craft::$app->set('request', new \craft\console\Request());
+    $inConsole = true;
+    expect($keys())->not->toContain('craft:quality-reports');
+
+    Craft::$app->set('request', $request);
+    $inConsole = false;
+    expect($keys())->toContain('craft:quality-reports');
+
+    // The console still uses a menu stored by the control panel.
+    Craft::$app->set('request', new \craft\console\Request());
+    $inConsole = true;
+    expect($keys())->toContain('craft:quality-reports');
+});

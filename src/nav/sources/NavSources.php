@@ -59,7 +59,12 @@ final class NavSources extends Component
 
         $tree = (new NavSourceBuilder())->build();
         $this->_tree = $tree;
-        $cache->set($cacheKey, $this->_dehydrateTree($tree));
+
+        // Plugins and modules can leave out their menu items when Craft starts in the console or on the
+        // front end, so a tree built there must never be stored for the control panel.
+        if (Craft::$app->getRequest()->getIsCpRequest()) {
+            $cache->set($cacheKey, $this->_dehydrateTree($tree));
+        }
 
         return $tree;
     }
