@@ -114,6 +114,7 @@ class NavCustomization extends Component
                 'providerKeyVersion' => 2,
             ]);
         }
+
         Craft::$app->getProjectConfig()->set(
             $path,
             $payload,
@@ -234,13 +235,20 @@ class NavCustomization extends Component
 
     private function _removeLegacyNode(string $layoutUid, string $canonicalKey): void
     {
-        $encoded = NodeKey::encodePathKeyLegacy($canonicalKey);
-        $path = $this->nodesPath($layoutUid) . '.' . $encoded;
-        $config = Craft::$app->getProjectConfig()->get($path);
+        $current = NodeKey::encodePathKey($canonicalKey);
 
-        // Legacy paths can collide. Only remove a row that reads back as this identity.
-        if (is_array($config) && CustomizationNode::fromConfig($encoded, $config)->key === $canonicalKey) {
-            Craft::$app->getProjectConfig()->remove($path, "Remove legacy CP Nav path for {$canonicalKey}");
+        foreach ([NodeKey::encodePathKeyLegacy($canonicalKey), NodeKey::encodePathKeyUnbounded($canonicalKey)] as $encoded) {
+            if ($encoded === $current) {
+                continue;
+            }
+
+            $path = $this->nodesPath($layoutUid) . '.' . $encoded;
+            $config = Craft::$app->getProjectConfig()->get($path);
+
+            // Legacy paths can collide. Only remove a row that reads back as this identity.
+            if (is_array($config) && CustomizationNode::fromConfig($encoded, $config)->key === $canonicalKey) {
+                Craft::$app->getProjectConfig()->remove($path, "Remove legacy CP Nav path for {$canonicalKey}");
+            }
         }
     }
 }

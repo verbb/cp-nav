@@ -78,14 +78,26 @@ final class NodeKey
      *
      * Uses base64url so `/`, `:`, and `_` in the path cannot collide. Legacy
      * underscore encoding is still decoded when reading (canonical `key` in the
-     * stored value is authoritative).
+     * stored value is authoritative). Keys too long for Craft's 255-character
+     * path column are hashed, and read back from the stored `key`.
      */
     public static function encodePathKey(string $key): string
     {
-        [$namespace, $path] = self::split($key);
-        $encodedPath = rtrim(strtr(base64_encode($path), '+/', '-_'), '=');
+        $encoded = self::encodePathKeyUnbounded($key);
 
-        return $namespace . '__b64_' . $encodedPath;
+        if (strlen($encoded) <= self::MAX_PATH_KEY_LENGTH) {
+            return $encoded;
+        }
+
+        return self::split($key)[0] . '__sha_' . hash('sha256', $key);
+    }
+
+    /** The base64url path segment without a length limit. Also used to clean up keys stored before the limit. */
+    public static function encodePathKeyUnbounded(string $key): string
+    {
+        [$namespace, $path] = self::split($key);
+
+        return $namespace . '__b64_' . rtrim(strtr(base64_encode($path), '+/', '-_'), '=');
     }
 
     /** Pre-v6.0.0-beta.3 path encoding — kept for cleanup of orphan PC segments. */
@@ -203,4 +215,7 @@ final class NodeKey
     public const NS_EVENT = 'event';
     public const NS_MANUAL = 'manual';
     public const NS_DIVIDER = 'divider';
+
+    /** 255, less `cp-nav.layouts.{uid}.customizations.nodes.` and the longest property, `.customIcon`. */
+    private const MAX_PATH_KEY_LENGTH = 171;
 }

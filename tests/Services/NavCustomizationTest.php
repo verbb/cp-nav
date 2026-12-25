@@ -165,3 +165,24 @@ function layoutNavItemFixture(array $attributes): LayoutNavItem
 
     return $navigation;
 }
+
+it('saves and replaces customizations for provider links too long for a project config path', function() {
+    $service = CpNav::$plugin->getNavCustomization();
+    $layout = $this->fixtureLayout();
+    $config = Craft::$app->getProjectConfig();
+    $keys = array_map(fn(int $length) => 'craft:https://example.test/' . str_repeat('a', $length - 21), [115, 121, 123, 400]);
+
+    foreach ($keys as $key) {
+        $service->saveNode($layout->uid, new CustomizationNode($key, false, 10, '', 'Report', customIcon: 'brand/mark.svg'));
+        expect(strlen($service->nodePath($layout->uid, $key) . '.customIcon'))->toBeLessThanOrEqual(255);
+    }
+    $config->saveModifiedConfigData();
+    expect(array_keys($service->getCustomizationForLayout($layout->uid)))->toEqualCanonicalizing($keys);
+
+    // A key stored under its full path before the limit existed is replaced, not duplicated.
+    $config->remove($service->nodePath($layout->uid, $keys[1]));
+    $config->set($service->nodesPath($layout->uid) . '.' . NodeKey::encodePathKeyUnbounded($keys[1]), ['key' => $keys[1], 'enabled' => true, 'sort' => 10]);
+    $service->saveNode($layout->uid, new CustomizationNode($keys[1], true, 20, '', 'Renamed'));
+    expect($config->get($service->nodesPath($layout->uid)))->toHaveCount(4);
+    expect($service->getCustomizationForLayout($layout->uid)[$keys[1]]->label)->toBe('Renamed');
+});

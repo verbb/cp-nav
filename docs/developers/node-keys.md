@@ -27,7 +27,7 @@ Plugin roots retain their full relative route, excluding query parameters and fr
 
 ## Project Config Encoding
 
-Project Config stores each node under an encoded path segment. `NodeKey::encodePathKey()` keeps the namespace and encodes the remainder using base64url without padding, prefixed by `__b64_`. For example, `craft:dashboard` becomes `craft__b64_ZGFzaGJvYXJk`. The stored value also contains the canonical `key`.
+Project Config stores each node under an encoded path segment. `NodeKey::encodePathKey()` keeps the namespace and encodes the remainder using base64url without padding, prefixed by `__b64_`. For example, `craft:dashboard` becomes `craft__b64_ZGFzaGJvYXJk`. The stored value also contains the canonical `key`. Keys too long for Craft's 255-character Project Config path limit use a SHA-256 hash of the key prefixed by `__sha_` instead, so read the canonical `key` from the stored value for those.
 
 Use the helper when inspecting encoded paths. This standalone PHP example can run with the Craft project's Composer autoloader already loaded:
 

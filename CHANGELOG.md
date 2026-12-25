@@ -10,6 +10,7 @@
 - Fixed Globals sometimes missing from the builder after caches are cleared.
 - Fixed the builder not always listing menu items that plugins add based on their own data.
 - Fixed the `cp-nav/audit-customizations` command causing menu items to go missing from the builder.
+- Fixed layouts failing to save when a plugin or module adds a menu item with a long URL.
 - Fixed control panel pages failing when a plugin or module reads a cookie or the CSRF token while adding menu items.
 - Fixed the wrong submenu opening when two links use the same URL.
 - Fixed `{site}` and `{siteHandle}` always using the primary site instead of the site selected in the control panel.
