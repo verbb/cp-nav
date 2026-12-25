@@ -51,7 +51,9 @@ Craft.CpNav.decorateNav = function($nav) {
     const current = new URL(window.location.href);
     // Craft adds `site` to its own links on multi-site installs, and picks a site for addresses without one.
     const currentSite = current.searchParams.get('site') ?? Craft.sites?.find((site) => site.id === Craft.siteId)?.handle;
-    const routePath = (url) => (url.searchParams.get('p') || url.pathname).replace(/^\/+|\/+$/g, '');
+    // Sites can rename the query parameter that holds the path.
+    const pathParam = Craft.pathParam || 'p';
+    const routePath = (url) => (url.searchParams.get(pathParam) || url.pathname).replace(/^\/+|\/+$/g, '');
     const currentPaths = [routePath(current)];
     const accountPath = routePath(new URL(Craft.getCpUrl('myaccount'), current));
     // Craft selects Users for My Account and its subpages, even after Users moves.
@@ -69,7 +71,7 @@ Craft.CpNav.decorateNav = function($nav) {
         if (!path || !currentPaths.some((currentPath) => currentPath === path || currentPath.startsWith(path + '/'))) {
             return;
         }
-        if ([...url.searchParams].some(([key, value]) => key !== 'p' && (key === 'site' ? currentSite : current.searchParams.get(key)) !== value)) {
+        if ([...url.searchParams].some(([key, value]) => key !== pathParam && (key === 'site' ? currentSite : current.searchParams.get(key)) !== value)) {
             return;
         }
         if (path.length > longestPath) {
