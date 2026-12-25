@@ -64,6 +64,7 @@ return [
   'Collapse {title}' => 'Collapse {title}',
   'Solo Account' => 'Solo Account',
   'Select an SVG…' => 'Select an SVG…',
+  'No icons match your search.' => 'No icons match your search.',
   'No SVG files found in the icons folder.' => 'No SVG files found in the icons folder.',
   'Search icons…' => 'Search icons…',
   'Specify an SVG asset for this menu item icon.' => 'Specify an SVG asset for this menu item icon.',

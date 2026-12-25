@@ -43,6 +43,8 @@ test('reports a failed icon catalog and retries without losing the editor draft 
     await expect(loadError).toHaveCount(0);
     await picker.getByRole('button', { name: /Custom Icon/ }).click();
     await expect(page.getByRole('option', { name: 'mark.svg', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('combobox', { name: 'Search icons…', exact: true }).fill('no such icon');
+    await expect(picker.getByRole('status')).toHaveText('No icons match your search.');
     await page.keyboard.press('Escape');
     await expect(picker.getByRole('button', { name: /Custom Icon/ })).toHaveAttribute('aria-expanded', 'false');
     const saved = waitAction(page, 'api/update-node');

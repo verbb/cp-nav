@@ -86,7 +86,13 @@ export function CustomIconInput({ value, preview, onChange, onOpenChange, disabl
         selectedLabel={value ?? ''}
         selectedPreview={preview?.url ?? ''}
         placeholder={t('Select an SVG…')}
-        emptyMessage={loadError ? t('Couldn’t load custom icons.') : t('No SVG files found in the icons folder.')}
+        emptyMessage={
+          loadError
+            ? t('Couldn’t load custom icons.')
+            : items.length
+              ? t('No icons match your search.')
+              : t('No SVG files found in the icons folder.')
+        }
         searchPlaceholder={t('Search icons…')}
         aria-label={t('Custom Icon')}
         onChange={(next) => {

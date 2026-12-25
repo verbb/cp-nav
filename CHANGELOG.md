@@ -36,6 +36,7 @@
 - Fixed the **Show** switch keeping an unsaved change when the connection drops.
 - Fixed custom icons disappearing when another icon uses the same internal IDs.
 - Fixed the icon picker’s search field opening outside the window when there are many custom icons.
+- Fixed the icon picker saying the icons folder is empty when a search has no matches.
 
 ## 6.0.7 - 2026-12-19
 
