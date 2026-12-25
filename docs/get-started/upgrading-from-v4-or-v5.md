@@ -53,6 +53,10 @@ Control Panel Nav 4 and 5 check a user's groups in Craft's group order and use t
 
 If someone belongs to both Editors and Staff, move Editorial above the Staff layout when they should receive Editorial. This needs a review only when people can match multiple layouts. Reorder the Layouts list as needed, then sign in with an affected account and confirm the intended sidebar appears.
 
+### Nested Dividers
+
+Dividers always stay at the top level in Control Panel Nav 6. A divider that was inside a submenu appears after that menu item. It stays hidden while that item is hidden, until you next move something in the layout.
+
 ## Migrating Navigation Customisations
 
 The upgrade converts saved navigation rows into Project Config customisations. It runs automatically for layouts that have not completed migration and do not already contain the destination customisations. You usually do not need to run the conversion manually.

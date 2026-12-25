@@ -17,5 +17,3 @@ Reload the control panel and check that the divider separates the intended links
 ## Positioning Dividers
 
 Dividers always stay at the top level. They cannot be nested beneath another item, and other items cannot be nested beneath them. Place the links after the divider at the same level to group them visually.
-
-After upgrading from version 4 or 5, a divider that was inside a submenu appears after that menu item. It stays hidden while that item is hidden, until you next move something in the layout.
