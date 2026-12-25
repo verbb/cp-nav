@@ -108,6 +108,20 @@ describe('NavRenderer site tokens', function() {
         }
     });
 
+    it('keeps links to the home page and paths that include the control panel path', function(string $url, string $expected) {
+        $node = new ResolvedNavNode('manual:one', 'One', $url, 10, null, 'manual', true);
+
+        expect((new NavRenderer())->toCraftNavItems([], [$node])[0]['url'])->toBe($expected);
+    })->with([
+        ['/', '/'],
+        ['/admin', '/admin'],
+        ['/admin/entries/pages?site=default', '/admin/entries/pages?site=default'],
+        ['/index.php?p=admin/entries', '/index.php?p=admin/entries'],
+        ['/administrators', 'administrators'],
+        ['/entries/pages', 'entries/pages'],
+        ['admin/entries', 'admin/entries'],
+    ]);
+
     it('passes absolute URLs through toCraftNavItems', function() {
         $resolved = [
             new ResolvedNavNode(

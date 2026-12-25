@@ -13,6 +13,7 @@
 - Fixed the wrong submenu opening when two links use the same URL.
 - Fixed `{site}` and `{siteHandle}` always using the primary site instead of the site selected in the control panel.
 - Fixed menu items without a URL linking to the Dashboard after upgrading from v4 or v5.
+- Fixed manual links to `/` and to paths that include the control panel path opening the wrong page.
 
 ## 6.0.7 - 2026-12-19
 

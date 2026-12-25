@@ -20,6 +20,8 @@ Reload the control panel and open the link to check its destination. Also test i
 
 For a control panel destination, enter the path without your control panel base URL. For example, `settings/plugins` links to the Plugins settings page. Only include that link in a layout intended for people who can access those settings.
 
+A path copied from the address bar, such as `/admin/settings/plugins`, also works, but it stops working if your control panel's path changes. Enter `/` on its own to link to the root of the domain, which is usually your website's home page. If your website is in a subfolder or on another domain, enter its full URL.
+
 For an external page, include the full URL, such as `https://handbook.example.com`. Links can also use `mailto:` or `tel:` for email and telephone destinations. Other absolute URL schemes are not accepted.
 
 ## Environment Variables and Aliases

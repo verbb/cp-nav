@@ -13,6 +13,7 @@ use craft\events\RegisterCpNavItemsEvent;
 use craft\helpers\App;
 use craft\helpers\Cp as CpHelper;
 use craft\helpers\StringHelper;
+use craft\helpers\UrlHelper;
 use craft\web\Application as WebApplication;
 use craft\web\twig\variables\Cp;
 
@@ -326,9 +327,28 @@ final class NavRenderer extends Component
             return $url;
         }
 
+        // The site's home page, or a path copied from the address bar, is already complete.
+        if ($url === '/' || $this->_hasCpPath($url)) {
+            return $url;
+        }
+
         $url = trim($url, '/');
 
         return $url === '' ? 'dashboard' : $url;
+    }
+
+    private function _hasCpPath(string $url): bool
+    {
+        $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
+
+        if (!$cpTrigger || !str_starts_with($url, '/')) {
+            return false;
+        }
+
+        $basePath = rtrim((string)parse_url(UrlHelper::baseCpUrl(), PHP_URL_PATH), '/');
+
+        // Without `omitScriptNameInUrls`, the address bar shows `/index.php?p=admin/entries`.
+        return (bool)preg_match('/^' . preg_quote($basePath, '/') . '\/(?:index\.php|' . preg_quote($cpTrigger, '/') . ')(?:[\/?#]|$)/', $url);
     }
 
     /**
