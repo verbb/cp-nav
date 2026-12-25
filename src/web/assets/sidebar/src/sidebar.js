@@ -78,14 +78,17 @@ Craft.CpNav.decorateNav = function($nav) {
         }
     });
     if (selected?.hasAttribute('data-cpnav-relocated')) {
+        $nav.find('.nav-item.sel craft-disclosure').attr('state', 'collapsed');
         $nav.find('.sel').removeClass('sel');
         $nav.find('a[aria-current]').removeAttr('aria-current');
-        selected.setAttribute('aria-current', 'page');
+        // Craft draws its markers from the links, not only from their rows.
+        const select = ($item, current) => {
+            $item.children('.nav-item').addClass('sel').children('a').addClass('sel').attr('aria-current', current);
+            $item.find('craft-disclosure').first().attr('state', 'expanded');
+        };
         const $row = $(selected).closest('li');
-        $row.children('.nav-item').addClass('sel');
-        const $parent = $row.parent('ul').closest('li');
-        $parent.children('.nav-item').addClass('sel');
-        $parent.find('craft-disclosure').first().attr('state', 'expanded');
+        select($row, 'page');
+        select($row.parent('ul').closest('li'), 'true');
     }
 };
 

@@ -249,6 +249,8 @@ test('a native page moved under another root keeps its active sidebar state', as
     await expect(dashboard.getByRole('button', { name: 'Open subnavigation', exact: true })).toHaveAttribute('aria-expanded', 'true');
     await expect(dashboard.locator('#nav-dashboard-subnav')).toHaveAttribute('data-state', 'expanded');
     await expect(dashboard.locator('#nav-dashboard-subnav a').filter({ hasText: 'Users' })).toHaveAttribute('aria-current', 'page');
+    await expect(dashboard.locator('#nav-dashboard-subnav a').filter({ hasText: 'Users' })).toHaveClass(/(^|\s)sel(\s|$)/);
+    await expect(dashboard.locator('a.sidebar-action').first()).toHaveAttribute('aria-current', 'true');
     await expect(dashboard.locator('#nav-dashboard-subnav a').filter({ hasText: 'Users' })).toHaveCount(1);
   } finally {
     await deleteLayout(page, id);

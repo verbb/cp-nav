@@ -20,6 +20,7 @@
 - Fixed `{site}` and `{siteHandle}` always using the primary site instead of the site selected in the control panel.
 - Fixed saved labels no longer being translated for each user.
 - Fixed moved menu items not being highlighted on multi-site installs when the address has no `site` parameter.
+- Fixed nested menu items not being marked as the current page in the sidebar.
 - Fixed menu items without a URL linking to the Dashboard after upgrading from v4 or v5.
 - Fixed manual links to `/` and to paths that include the control panel path opening the wrong page.
 - Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
