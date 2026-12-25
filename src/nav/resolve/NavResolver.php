@@ -65,8 +65,7 @@ class NavResolver extends Component
 
         // Manual/divider under a removed parent promote to top level.
         $resolved = $this->_reparentOrphans($resolved);
-        // Dividers are section breaks — always top-level (never nested under another item).
-        $resolved = $this->_forceDividersTopLevel($resolved);
+        $resolved = $this->_placeAroundDividers($resolved);
         $resolved = $this->_promoteNestedParents($resolved);
         $resolved = $this->_sortTree($resolved);
 
@@ -327,21 +326,59 @@ class NavResolver extends Component
         return $out;
     }
 
-    private function _forceDividersTopLevel(array $resolved): array
+    /**
+     * Dividers are section breaks, so they're always at the top level and nothing is nested under them.
+     * Before v6 both were possible, so place such items after the parent they were saved with.
+     */
+    private function _placeAroundDividers(array $resolved): array
     {
-        $out = [];
+        $byParent = [];
 
-        foreach ($resolved as $node) {
-            if (NodeKey::isDivider($node->key) && $node->parentKey !== null) {
-                $out[] = $node->withParentKey(null, false);
-
-                continue;
-            }
-
-            $out[] = $node;
+        foreach ($this->_sortTree($resolved) as $node) {
+            $byParent[$node->parentKey ?? ''][] = $node;
         }
 
-        return $out;
+        $roots = [];
+        $moved = [];
+
+        $walk = function(string $parentKey, bool $visible) use (&$walk, &$roots, &$moved, $byParent): void {
+            foreach ($byParent[$parentKey] ?? [] as $node) {
+                $isMoved = $parentKey !== '' && (NodeKey::isDivider($node->key) || NodeKey::isDivider($parentKey));
+
+                if ($parentKey === '' || $isMoved) {
+                    // Hiding a parent hides the items nested beneath it.
+                    $roots[$node->key] = $node->enabled && ($visible || !$isMoved);
+                }
+
+                if ($isMoved) {
+                    $moved[$node->key] = true;
+                }
+
+                $walk($node->key, $visible && $node->enabled);
+            }
+        };
+
+        $walk('', true);
+
+        if (!$moved) {
+            return $resolved;
+        }
+
+        $sorts = array_flip(array_keys($roots));
+
+        return array_map(fn(ResolvedNavNode $node): ResolvedNavNode => isset($sorts[$node->key]) ? new ResolvedNavNode(
+            key: $node->key,
+            label: $node->label,
+            url: $node->url,
+            sort: ($sorts[$node->key] + 1) * 10,
+            parentKey: null,
+            source: $node->source,
+            enabled: $roots[$node->key],
+            icon: $node->icon,
+            customIcon: $node->customIcon,
+            newWindow: $node->newWindow,
+            isOrphan: $node->isOrphan,
+        ) : $node, $resolved);
     }
 
     /**

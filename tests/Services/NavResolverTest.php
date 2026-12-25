@@ -185,6 +185,35 @@ it('preserves native sibling spacing and nesting when resolving an empty overlay
     ]);
 });
 
+it('places dividers and the items saved under them after their former parent', function(bool $enabled) {
+    $registry = [
+        new NavNode('craft:a', 'craft', 'A', 'a', null, 1, null),
+        new NavNode('craft:shop', 'craft', 'Shop', 'shop', null, 2, null, [
+            new NavNode('craft:shop/one', 'craft', 'One', 'shop/one', null, 1, 'craft:shop'),
+            new NavNode('craft:shop/two', 'craft', 'Two', 'shop/two', null, 2, 'craft:shop'),
+        ]),
+        new NavNode('craft:b', 'craft', 'B', 'b', null, 3, null),
+        new NavNode('craft:c', 'craft', 'C', 'c', null, 4, null),
+    ];
+    $overlay = [
+        'craft:a' => new CustomizationNode('craft:a', true, 10, ''),
+        'craft:shop' => new CustomizationNode('craft:shop', $enabled, 20, ''),
+        'craft:shop/one' => new CustomizationNode('craft:shop/one', true, 10, 'craft:shop'),
+        'divider:stock' => new CustomizationNode('divider:stock', true, 20, 'craft:shop', 'Stock', 'divider'),
+        'craft:shop/two' => new CustomizationNode('craft:shop/two', true, 30, 'craft:shop'),
+        'divider:library' => new CustomizationNode('divider:library', true, 30, '', 'Library', 'divider'),
+        'craft:b' => new CustomizationNode('craft:b', true, 10, 'divider:library'),
+        'craft:c' => new CustomizationNode('craft:c', true, 40, ''),
+    ];
+    $resolved = (new NavResolver())->resolve($registry, $overlay);
+    $roots = array_values(array_filter($resolved, fn($node) => $node->parentKey === null));
+
+    expect(array_column($roots, 'key'))->toBe(['craft:a', 'craft:shop', 'divider:stock', 'divider:library', 'craft:b', 'craft:c']);
+    expect(array_column($resolved, 'enabled', 'key')['divider:stock'])->toBe($enabled);
+    expect(array_column($resolved, 'enabled', 'key')['craft:b'])->toBeTrue();
+    expect(array_column($resolved, 'parentKey', 'key')['craft:shop/two'])->toBe('craft:shop');
+})->with([true, false]);
+
 it('keeps equal-order peers separate from insertion anchors and follows shifted future sorts', function() {
     $registry = [];
     foreach (['a' => 1, 'b' => 2, 'c' => 2, 'd' => 3, 'e' => 4] as $key => $order) {

@@ -18,6 +18,7 @@
 - Fixed `{site}` and `{siteHandle}` always using the primary site instead of the site selected in the control panel.
 - Fixed menu items without a URL linking to the Dashboard after upgrading from v4 or v5.
 - Fixed manual links to `/` and to paths that include the control panel path opening the wrong page.
+- Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
 
 ## 6.0.7 - 2026-12-19

@@ -455,7 +455,18 @@ class NavBuilderService extends Component
         }
 
         $layout = $navigation->getLayout();
-        CpNav::$plugin->getNavCustomization()->removeNode($layout->uid, $navigation->nodeKey);
+        $overlay = CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid);
+
+        // Items saved under it are placed by its position. Store where they're shown before it goes.
+        if (array_filter($overlay, fn(CustomizationNode $node): bool => $node->parent === $nodeKey)) {
+            $nodes = array_map(
+                fn(array $node): array => $node['parentKey'] === $nodeKey ? ['parentKey' => null] + $node : $node,
+                $this->_flatBuilderNodes($layoutId),
+            );
+            $this->reorder($layoutId, NavTreeReparent::toReorderPayload($nodes));
+        }
+
+        CpNav::$plugin->getNavCustomization()->removeNode($layout->uid, $nodeKey);
 
         return true;
     }

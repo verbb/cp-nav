@@ -6,6 +6,7 @@ use Tests\Support\AdminUser;
 use Tests\Support\CpRequestContext;
 use verbb\cpnav\CpNav;
 use verbb\cpnav\nav\builder\NavTreeReparent;
+use verbb\cpnav\nav\customization\CustomizationNode;
 
 describe('NavTreeReparent', function() {
     it('bulk capabilities agree with allowed tree operations', function() {
@@ -116,6 +117,41 @@ describe('NavTreeReparent', function() {
         ]);
 
         expect($errors)->not->toBeEmpty();
+    });
+
+    it('moves and deletes around dividers that were nested before v6', function() {
+        $layout = $this->fixtureLayout();
+        $api = CpNav::$plugin->getNavBuilderApi();
+        $node = fn(string $key, int $sort, string $parent = '', bool $enabled = true, ?string $type = null) => new CustomizationNode($key, $enabled, $sort, $parent, $type ? $key : null, $type, $type ? 'https://example.test' : null);
+        CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, array_column([
+            $node('manual:first', 10, type: 'manual'),
+            $node('manual:shop', 20, enabled: false, type: 'manual'),
+            $node('manual:order', 10, 'manual:shop', type: 'manual'),
+            $node('divider:stock', 20, 'manual:shop', type: 'divider'),
+            $node('manual:next', 30, type: 'manual'),
+            $node('divider:library', 40, type: 'divider'),
+            $node('manual:one', 10, 'divider:library', type: 'manual'),
+            $node('manual:two', 20, 'divider:library', type: 'manual'),
+            $node('manual:last', 50, type: 'manual'),
+        ], null, 'key'));
+        $custom = fn(): array => array_values(array_filter($api->getLayoutTree($layout->id)['nodes'], fn(array $node): bool => str_starts_with($node['key'], 'manual:') || str_starts_with($node['key'], 'divider:')));
+        $order = ['manual:first', 'manual:shop', 'manual:order', 'divider:stock', 'manual:next', 'divider:library', 'manual:one', 'manual:two', 'manual:last'];
+        expect(array_column($custom(), 'key'))->toBe($order);
+
+        // A move stores every item at the top level, so start again from the saved layout after deleting.
+        $saved = CpNav::$plugin->getNavCustomization()->getCustomizationForLayout($layout->uid);
+        expect($api->deleteNode($layout->id, 'divider:library'))->toBeTrue();
+        $this->nextConfigRequest();
+        expect(array_column($custom(), 'key'))->toBe(array_values(array_diff($order, ['divider:library'])));
+
+        CpNav::$plugin->getNavCustomization()->setCustomizationNodes($layout->uid, $saved);
+        $this->nextConfigRequest();
+        $nodes = $api->getLayoutTree($layout->id)['nodes'];
+        expect($api->reorderNodes($layout->id, NavTreeReparent::toReorderPayload($nodes)))->toBeTrue();
+        $this->nextConfigRequest();
+        expect(array_column($custom(), 'key'))->toBe($order);
+        // It was hidden along with the item it was nested under.
+        expect(array_column($custom(), 'enabled', 'key')['divider:stock'])->toBeFalse();
     });
 });
 
