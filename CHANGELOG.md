@@ -34,6 +34,7 @@
 - Fixed the new menu item form’s buttons being out of reach in short windows, such as when zoomed in.
 - Fixed the **Show** switch keeping an unsaved change when the connection drops.
 - Fixed custom icons disappearing when another icon uses the same internal IDs.
+- Fixed the icon picker’s search field opening outside the window when there are many custom icons.
 
 ## 6.0.7 - 2026-12-19
 

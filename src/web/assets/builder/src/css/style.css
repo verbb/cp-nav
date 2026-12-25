@@ -256,3 +256,8 @@ hr {
     @apply border-gray-100 my-1;
 }
 
+
+/* Keep the icon picker's search field in the window whether the panel opens above or below its field. */
+pk-image-browser::part(panel) {
+    max-height: min(28.75rem, calc(50vh - 2rem));
+}

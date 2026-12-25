@@ -58,3 +58,26 @@ test('reports a failed icon catalog and retries without losing the editor draft 
     await action(page, 'layout/delete', { id: layout.id });
   }
 });
+
+test('keeps the icon search in the window when a folder holds many icons', async ({ page }) => {
+  await login(page);
+  const { layout } = await action(page, 'layout/new', { name: 'Many icons fixture' });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.route(url => decodeURIComponent(url.href).includes('cp-nav/static-icons') && !decodeURIComponent(url.href).includes('static-icons/view'), async route => {
+      const url = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>';
+      const options = Array.from({ length: 200 }, (_, index) => ({ value: `icon-${index}.svg`, label: `icon-${index}.svg`, url }));
+      await route.fulfill({ json: { options, iconsPath: '' } });
+    });
+    await page.goto(`/admin/cp-nav?layoutId=${layout.id}`);
+    await page.locator('[data-key="craft:dashboard"] [data-cpnav-editor-anchor]').click();
+    const picker = page.locator('pk-image-browser');
+    await expect(picker).toHaveJSProperty('loading', false);
+    await picker.getByRole('button', { name: /Custom Icon/ }).click();
+    // At this size the panel opens above its field.
+    await expect(page.getByRole('combobox', { name: 'Search icons…', exact: true })).toBeInViewport({ ratio: 1 });
+  } finally {
+    await page.unrouteAll({ behavior: 'wait' });
+    await action(page, 'layout/delete', { id: layout.id });
+  }
+});
