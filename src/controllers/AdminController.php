@@ -36,6 +36,9 @@ class AdminController extends Controller
         $layouts = CpNav::$plugin->getLayouts()->getAllLayouts();
         $layout = CpNav::$plugin->getLayouts()->getLayoutById($layoutId, true);
 
+        // Plugins can add menu items based on their own data, which the cached catalog can't track.
+        CpNav::$plugin->getNavSources()->getTree(true);
+
         CpNavPluginHelper::registerBuilderAssets();
 
         return $this->renderTemplate('cp-nav/admin', [
