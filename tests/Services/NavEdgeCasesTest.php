@@ -196,3 +196,13 @@ describe('NavRenderer site tokens', function() {
         expect($graphql['subnav']['graphiql']['external'] ?? false)->toBeTrue();
     });
 });
+
+it('uses the site selected in the control panel for site tokens', function() {
+    CpRequestContext::activate();
+    // Craft keeps the site from the `site` parameter for the rest of the request.
+    $requested = new ReflectionProperty(Cp::class, '_requestedSite');
+    $previous = $requested->getValue();
+    $this->onCleanup(fn() => $requested->setValue(null, $previous));
+    $requested->setValue(null, new Site(['id' => 9999, 'handle' => 'german']));
+    expect((new NavRenderer())->substituteSiteTokens('{siteHandle}/{site}'))->toBe('german/9999');
+});

@@ -11,6 +11,7 @@ use verbb\cpnav\nav\sources\NodeKey;
 use Craft;
 use craft\events\RegisterCpNavItemsEvent;
 use craft\helpers\App;
+use craft\helpers\Cp as CpHelper;
 use craft\helpers\StringHelper;
 use craft\web\Application as WebApplication;
 use craft\web\twig\variables\Cp;
@@ -124,7 +125,9 @@ final class NavRenderer extends Component
             return $url;
         }
 
-        $site = Craft::$app->getSites()->getCurrentSite();
+        // Craft's current site is always the primary site in the control panel.
+        $site = (Craft::$app->getRequest()->getIsCpRequest() ? CpHelper::requestedSite() : null)
+            ?? Craft::$app->getSites()->getCurrentSite();
 
         return str_replace(
             ['{site}', '{siteHandle}'],

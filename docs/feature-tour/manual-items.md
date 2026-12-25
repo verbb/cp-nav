@@ -34,11 +34,11 @@ Craft aliases work here too. Entering `@web` uses the web URL configured for tha
 
 ## Linking to the Current Site
 
-On a project with multiple sites, you can include `{site}` for the current site's numeric ID or `{siteHandle}` for its handle, the name that identifies the site in code.
+On a project with multiple sites, you can include `{site}` for the numeric ID of the site selected in the control panel, or `{siteHandle}` for its handle, the name that identifies the site in code. On pages without a selected site, the tokens use the primary site, or the first site the person can edit.
 
-For example, if your handbook provides a page for each site handle, enter `https://handbook.example.com/sites/{siteHandle}` as the **URL**. When Craft's current site has the handle `english`, the link becomes `https://handbook.example.com/sites/english`. Your handbook must provide that destination; the token only constructs the URL.
+For example, if your handbook provides a page for each site handle, enter `https://handbook.example.com/sites/{siteHandle}` as the **URL**. When the selected site has the handle `english`, the link becomes `https://handbook.example.com/sites/english`. Your handbook must provide that destination; the token only constructs the URL.
 
-Environment variables and aliases are expanded before site tokens. You can therefore put a URL containing `{siteHandle}` in an environment variable and use the variable in the menu item. Check the resulting link with each relevant current site; a token does not switch sites by itself.
+Environment variables and aliases are expanded before site tokens. You can therefore put a URL containing `{siteHandle}` in an environment variable and use the variable in the menu item. Check the resulting link with each relevant site selected; a token does not switch sites by itself.
 
 <span id="icons"></span>
 
