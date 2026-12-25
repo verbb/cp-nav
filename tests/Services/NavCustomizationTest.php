@@ -59,6 +59,20 @@ describe('V5KeyMap', function() {
         ])))->toBe(NodeKey::craft('content/entries'));
     });
 
+    it('gives module items the key their live item has', function(string $url) {
+        $item = ['label' => 'Tools', 'url' => $url];
+        $parent = layoutNavItemFixture(['type' => '', 'prevUrl' => $url, 'url' => $url, 'handle' => 'tools', 'prevLevel' => 1]);
+        $child = layoutNavItemFixture(['type' => '', 'prevUrl' => $url . '/one', 'url' => $url . '/one', 'handle' => 'one', 'prevLevel' => 2]);
+        $key = NodeKey::fromNavItem($item);
+
+        expect(V5KeyMap::resolveKey($parent))->toBe($key);
+        expect(V5KeyMap::resolveKey($child, $parent))->toBe(NodeKey::fromNavItem([], $key, 'one'));
+    })->with([
+        'under a plugin URL' => ['cp-nav/tools'],
+        'at a plugin URL' => ['cp-nav'],
+        'at its own URL' => ['site-tools'],
+    ]);
+
     it('resolves manual and divider keys from uid', function() {
         expect(V5KeyMap::resolveKey(layoutNavItemFixture([
             'type' => LayoutNavItem::TYPE_MANUAL,
@@ -131,6 +145,27 @@ describe('CustomizationUpgrader', function() {
         'default of another item' => ['users', 'newspaper', 'newspaper'],
         'first letter' => ['settings', 'title', 'title'],
     ]);
+
+    it('keeps a plugin item\'s changes when a module item shares its URL', function() {
+        $item = fn(string $type, int $sort, bool $enabled) => layoutNavItemFixture([
+            'id' => $sort,
+            'type' => $type,
+            'prevUrl' => 'cp-nav',
+            'url' => 'cp-nav',
+            'handle' => 'cp-nav',
+            'prevLabel' => 'Item',
+            'currLabel' => 'Item',
+            'enabled' => $enabled,
+            'sortOrder' => $sort,
+            'prevLevel' => 1,
+            'level' => 1,
+        ]);
+
+        $overlay = (new CustomizationUpgrader())->upgradeNavigations([$item('', 1, false), $item(LayoutNavItem::TYPE_PLUGIN, 2, true)]);
+
+        expect($overlay)->toHaveCount(1);
+        expect($overlay[NodeKey::plugin('cp-nav')]->enabled)->toBeTrue();
+    });
 
     it('does not migrate path-bearing provider icons into project config', function() {
         $absolutePath = layoutNavItemFixture([

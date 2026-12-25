@@ -63,8 +63,11 @@ final class CustomizationUpgrader
             $parentKey = $parent ? $keysById[$parent->id] : null;
             $key = $keys[$index];
 
-            // Sync bugs can duplicate rows — keep the lowest sortOrder per key.
-            if (isset($resolved[$key]) && ($resolved[$key]['sortOrder'] ?? PHP_INT_MAX) <= ($navigation->sortOrder ?? PHP_INT_MAX)) {
+            // Sync bugs can duplicate rows — keep the lowest sortOrder per key. A module's item can share a
+            // plugin's URL, and the live menu gives the key to the plugin's own item.
+            $rank = [!$navigation->type, $navigation->sortOrder ?? PHP_INT_MAX];
+
+            if (isset($resolved[$key]) && $resolved[$key]['rank'] <= $rank) {
                 continue;
             }
 
@@ -72,6 +75,7 @@ final class CustomizationUpgrader
                 'navigation' => $navigation,
                 'parentKey' => $parentKey,
                 'sortOrder' => $navigation->sortOrder ?? 0,
+                'rank' => $rank,
             ];
         }
 

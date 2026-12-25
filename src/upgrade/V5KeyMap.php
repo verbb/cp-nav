@@ -60,12 +60,12 @@ final class V5KeyMap
                 $subHandle = basename($childUrl);
             }
 
-            return NodeKey::craftSubnav($parentUrl, $subHandle);
+            return NodeKey::fromNavItem([], self::_providerKey($parentUrl), $subHandle);
         }
 
         $relativeUrl = self::remapCraftUrl($navigation->prevUrl ?? $navigation->url);
 
-        return NodeKey::craft($relativeUrl);
+        return self::_providerKey($relativeUrl);
     }
 
     public static function resolveParentKey(?LayoutNavItem $parent): ?string
@@ -77,6 +77,12 @@ final class V5KeyMap
         return self::resolveKey($parent);
     }
 
+
+    /** Modules can add items under a plugin's URL, which v6 keys by plugin whatever added them. */
+    private static function _providerKey(string $relativeUrl): string
+    {
+        return NodeKey::fromNavItem(['url' => $relativeUrl]);
+    }
 
     private static function _pluginRootUrl(?LayoutNavItem $navigation, string $pluginHandle): string
     {
