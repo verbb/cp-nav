@@ -1,6 +1,8 @@
 <?php
 
 use craft\events\RegisterCpNavItemsEvent;
+use craft\helpers\Cp as CpHelper;
+use craft\web\View;
 use verbb\cpnav\CpNav;
 use verbb\cpnav\nav\customization\CustomizationNode;
 use verbb\cpnav\nav\sources\NavSources;
@@ -106,7 +108,22 @@ it('preserves provider font icons and child SVG icons without overriding a saved
     ));
     $provider($event);
     CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
-    expect($event->navItems[0])->not->toHaveKey('fontIcon')->not->toHaveKey('icon');
+    expect($event->navItems[0])->not->toHaveKey('fontIcon');
+    expect($event->navItems[0]['icon'] ?? null)->toBe(CpHelper::fallbackIconSvg($event->navItems[0]['label']));
+
+    // Site templates can show the menu with `craft.cp.nav()`.
+    $view = Craft::$app->getView();
+    $templateMode = $view->getTemplateMode();
+    $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+    $provider($event);
+
+    try {
+        CpNav::$plugin->getNavRenderer()->onRegisterCpNavItems($event);
+    } finally {
+        $view->setTemplateMode($templateMode);
+    }
+
+    expect($event->navItems[0]['icon'])->toContain('<svg');
 });
 
 it('retains provider HTML IDs from the current request after warming the shared catalog', function() {

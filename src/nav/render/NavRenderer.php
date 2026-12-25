@@ -16,6 +16,7 @@ use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
 use craft\web\Application as WebApplication;
 use craft\web\twig\variables\Cp;
+use craft\web\View;
 
 use yii\base\Application;
 use yii\base\Component;
@@ -449,7 +450,9 @@ final class NavRenderer extends Component
         }
 
         if ($icon === 'title') {
-            // Craft renders the first letter of the label when no icon is set.
+            // The "First Letter" choice from v5. Craft's `fallbackIconSvg()` fails when a site template shows the menu.
+            $item['icon'] = Craft::$app->getView()->renderTemplate('_includes/fallback-icon.svg.twig', ['label' => $item['label']], View::TEMPLATE_MODE_CP);
+
             return;
         }
 

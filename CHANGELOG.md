@@ -29,6 +29,7 @@
 - Fixed dividers from v5 submenus being misplaced after upgrading, and items nested under a divider preventing the menu from being reordered.
 - Fixed links saved in v5 with a space around their URL not working.
 - Fixed upgrading from v4 or v5 saving Craft’s default icons as custom icons.
+- Fixed items set to “First Letter” in v5 showing a dot.
 - Fixed layouts being lost when installing the plugin on a project that already has it in Project Config.
 - Fixed the builder’s **Show** switches and form fields having no name for screen readers.
 - Fixed the first menu item row being an empty keyboard stop in the builder.
